@@ -1,0 +1,3899 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="محلل بارامتري حراري وهندسي للزعانف الحرارية — Heat Sink Fin Analyzer">
+  <meta name="theme-color" content="#07101d">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232dd4bf'/%3E%3Cpath d='M17 46V18h5v28zm12 0V18h5v28zm12 0V18h5v28z' fill='%23052e2b'/%3E%3C/svg%3E">
+  <title>محلل الزعانف الحرارية · Heat Sink Fins Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem('hsa-theme');
+        document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+      } catch (e) { /* localStorage can be blocked on file:// in some browsers */ }
+    })();
+  </script>
+  <style>
+    /* ============================================================
+       HEAT SINK FIN ANALYZER — design tokens & layout
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      color-scheme: dark;
+      --font-ar: "IBM Plex Sans Arabic", "Tajawal", "Segoe UI", Tahoma, sans-serif;
+      --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --ease: 180ms cubic-bezier(.2, .75, .25, 1);
+      --sidebar-w: 372px;
+      --topbar-h: 78px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #060d18;
+      --bg-soft: #081322;
+      --panel: rgba(13, 25, 43, .88);
+      --panel-solid: #0d192b;
+      --panel-2: rgba(20, 36, 59, .66);
+      --panel-3: rgba(27, 46, 74, .55);
+      --input-bg: rgba(5, 13, 25, .72);
+      --text: #e8f0fb;
+      --text-strong: #f8fbff;
+      --muted: #91a5bf;
+      --faint: #617894;
+      --border: rgba(148, 163, 184, .13);
+      --border-strong: rgba(45, 212, 191, .28);
+      --accent: #2dd4bf;
+      --accent-2: #38bdf8;
+      --accent-ink: #03201e;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --green: #34d399;
+      --purple: #a78bfa;
+      --on-accent: #031b19;
+      --shadow: 0 22px 60px rgba(0, 0, 0, .32);
+      --shadow-soft: 0 10px 30px rgba(0, 0, 0, .2);
+      --grid-line: rgba(148, 163, 184, .045);
+      --topbar-bg: rgba(6, 13, 24, .78);
+      --glow-1: rgba(45, 212, 191, .085);
+      --glow-2: rgba(56, 189, 248, .055);
+      --plot-bg: #0a1524;
+      --scroll-thumb: rgba(148, 163, 184, .26);
+      --summary-best-bg: linear-gradient(145deg, rgba(45, 212, 191, .16), rgba(56, 189, 248, .055) 52%, rgba(13, 25, 43, .92));
+      --summary-worst-bg: linear-gradient(145deg, rgba(251, 113, 133, .14), rgba(251, 191, 36, .04) 52%, rgba(13, 25, 43, .92));
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #edf3f9;
+      --bg-soft: #f5f9fd;
+      --panel: rgba(255, 255, 255, .9);
+      --panel-solid: #ffffff;
+      --panel-2: rgba(241, 246, 252, .88);
+      --panel-3: rgba(231, 240, 249, .82);
+      --input-bg: rgba(255, 255, 255, .92);
+      --text: #102338;
+      --text-strong: #071827;
+      --muted: #526980;
+      --faint: #5f7489;
+      --border: rgba(15, 35, 56, .1);
+      --border-strong: rgba(13, 148, 136, .25);
+      --accent: #0f766e;
+      --accent-2: #0284c7;
+      --accent-ink: #ffffff;
+      --amber: #b45309;
+      --rose: #e11d48;
+      --green: #047857;
+      --purple: #6d28d9;
+      --on-accent: #ffffff;
+      --shadow: 0 20px 55px rgba(37, 65, 101, .1);
+      --shadow-soft: 0 8px 24px rgba(37, 65, 101, .07);
+      --grid-line: rgba(15, 35, 56, .04);
+      --topbar-bg: rgba(237, 243, 249, .82);
+      --glow-1: rgba(13, 148, 136, .08);
+      --glow-2: rgba(2, 132, 199, .055);
+      --plot-bg: #f8fbfe;
+      --scroll-thumb: rgba(15, 35, 56, .18);
+      --summary-best-bg: linear-gradient(145deg, rgba(45, 212, 191, .16), rgba(2, 132, 199, .05) 52%, rgba(255, 255, 255, .94));
+      --summary-worst-bg: linear-gradient(145deg, rgba(225, 29, 72, .09), rgba(180, 83, 9, .03) 52%, rgba(255, 255, 255, .94));
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-ar);
+      font-size: 14px;
+      line-height: 1.65;
+      background:
+        radial-gradient(1100px 680px at 88% -8%, var(--glow-1), transparent 64%),
+        radial-gradient(900px 620px at 4% 16%, var(--glow-2), transparent 62%),
+        linear-gradient(180deg, var(--bg), var(--bg-soft) 58%, var(--bg));
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--ease), color var(--ease);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 44px 44px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 78%);
+      mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 78%);
+    }
+    ::selection { background: rgba(45, 212, 191, .28); color: var(--text-strong); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    a { color: var(--accent); }
+    svg { display: block; }
+    .icon {
+      width: 18px; height: 18px; flex: 0 0 auto;
+      fill: none; stroke: currentColor; stroke-width: 1.8;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); }
+    .en {
+      font-family: var(--font-mono);
+      font-size: .72em;
+      font-weight: 500;
+      letter-spacing: .01em;
+      color: var(--muted);
+      direction: ltr;
+      unicode-bidi: isolate;
+      white-space: nowrap;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Custom scrollbars */
+    * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+
+    /* ============================================================
+       Shell / top bar
+       ============================================================ */
+    .app-shell { position: relative; z-index: 1; min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 clamp(16px, 2.3vw, 38px);
+      border-bottom: 1px solid var(--border);
+      background: var(--topbar-bg);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .brand-mark {
+      width: 46px; height: 46px; border-radius: 14px; flex: 0 0 auto;
+      display: grid; place-items: center;
+      color: #03201e;
+      background: linear-gradient(140deg, var(--accent) 0%, #67e8f9 52%, var(--accent-2) 100%);
+      box-shadow: 0 8px 24px rgba(45, 212, 191, .22), inset 0 1px 0 rgba(255,255,255,.45);
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-mark::after {
+      content: ""; position: absolute; inset: -40% -20%;
+      background: linear-gradient(120deg, transparent 38%, rgba(255,255,255,.34) 50%, transparent 62%);
+      transform: translateX(-80%);
+      animation: brandShine 8s ease-in-out infinite;
+    }
+    .brand-mark .icon { width: 27px; height: 27px; position: relative; z-index: 1; }
+    .brand-title {
+      display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px;
+      font-size: clamp(16px, 1.35vw, 20px); font-weight: 700; letter-spacing: -.02em;
+      color: var(--text-strong); line-height: 1.25;
+    }
+    .brand-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-actions { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 34px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--muted); font-size: 11.5px; font-weight: 500;
+    }
+    .live-pill .pulse {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, .45); animation: pulse 2.4s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .38); }
+      65% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    @keyframes brandShine { 0%, 80% { transform: translateX(-80%); } 92%, 100% { transform: translateX(90%); } }
+
+    /* ============================================================
+       Buttons, inputs, generic components
+       ============================================================ */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 39px; padding: 0 15px; border-radius: 11px;
+      border: 1px solid transparent; background: transparent;
+      font-size: 12.5px; font-weight: 600; line-height: 1;
+      cursor: pointer; white-space: nowrap;
+      transition: transform var(--ease), background var(--ease), border-color var(--ease), box-shadow var(--ease), opacity var(--ease);
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible, .icon-btn:focus-visible, .seg-btn:focus-visible, .link-btn:focus-visible,
+    .page-btn:focus-visible, .sort-btn:focus-visible, .help-dot:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn:disabled, .icon-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn-primary {
+      color: var(--on-accent);
+      background: linear-gradient(135deg, var(--accent), #5eead4 48%, var(--accent-2));
+      box-shadow: 0 8px 22px rgba(45, 212, 191, .18), inset 0 1px 0 rgba(255,255,255,.3);
+    }
+    .btn-primary:hover { box-shadow: 0 10px 28px rgba(45, 212, 191, .27); }
+    [data-theme="light"] .btn-primary { box-shadow: 0 8px 22px rgba(13, 148, 136, .18); }
+    .btn-secondary {
+      border-color: var(--border-strong);
+      background: rgba(45, 212, 191, .08);
+      color: var(--accent);
+    }
+    .btn-secondary:hover { background: rgba(45, 212, 191, .14); }
+    .btn-ghost {
+      border-color: var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); background: var(--panel-3); }
+    .icon-btn {
+      width: 39px; height: 39px; padding: 0; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      display: inline-grid; place-items: center; cursor: pointer;
+      transition: background var(--ease), border-color var(--ease), transform var(--ease), color var(--ease);
+    }
+    .icon-btn:hover { border-color: var(--border-strong); background: var(--panel-3); transform: translateY(-1px); }
+    .link-btn {
+      border: 0; background: none; padding: 0; cursor: pointer;
+      color: var(--accent); font-size: 11.5px; font-weight: 600;
+      text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px;
+      transition: text-decoration-color var(--ease), color var(--ease);
+    }
+    .link-btn:hover { text-decoration-color: currentColor; }
+
+    .layout {
+      width: min(1840px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(14px, 2.3vw, 38px) 36px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .sidebar { position: relative; align-self: start; padding-inline-end: 3px; display: flex; flex-direction: column; gap: 16px; }
+    .content { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+
+    .panel {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px) saturate(125%);
+      -webkit-backdrop-filter: blur(16px) saturate(125%);
+    }
+    .panel::before {
+      content: ""; position: absolute; inset: 0 0 auto; height: 1px; border-radius: inherit;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.1) 25%, rgba(255,255,255,.03) 75%, transparent);
+      pointer-events: none;
+    }
+    [data-theme="light"] .panel::before { background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); }
+    .sidebar .panel { padding: 18px; box-shadow: var(--shadow-soft); }
+    .panel-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+      margin-bottom: 13px;
+    }
+    .panel-head h2, .section-heading h2 {
+      margin: 2px 0 0; font-size: 16px; line-height: 1.35; font-weight: 700; color: var(--text-strong); letter-spacing: -.015em;
+    }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 9.5px; font-weight: 600; letter-spacing: .1em;
+      color: var(--accent); text-transform: uppercase;
+    }
+    .panel-desc { color: var(--muted); font-size: 11.5px; line-height: 1.65; margin: -3px 0 13px; }
+    .panel-desc b { color: var(--text); font-weight: 600; }
+    .badge, .count-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 26px; padding: 2px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--muted); font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge.accent { color: var(--accent); border-color: var(--border-strong); background: rgba(45, 212, 191, .08); }
+    .count-badge { color: var(--accent); border-color: var(--border-strong); background: rgba(45, 212, 191, .075); font-family: var(--font-ar); font-size: 10.5px; }
+
+    .inline-alert, .global-alert {
+      border: 1px solid rgba(251, 113, 133, .3);
+      background: rgba(251, 113, 133, .08);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+    .global-alert {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 12px 14px; margin: 0;
+      border-radius: 14px;
+    }
+    .global-alert .icon { color: var(--rose); margin-top: 1px; }
+    .inline-alert ul, .global-alert ul { margin: 0; padding-inline-start: 18px; }
+    .inline-alert li + li, .global-alert li + li { margin-top: 2px; }
+
+    .note-box {
+      display: flex; gap: 8px; align-items: flex-start;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(56, 189, 248, .055), rgba(45, 212, 191, .035));
+      border-radius: 11px; padding: 9px 10px;
+      color: var(--muted); font-size: 10.5px; line-height: 1.6;
+      margin-top: 12px;
+    }
+    .note-box .icon { width: 14px; height: 14px; margin-top: 2px; color: var(--accent-2); }
+
+    /* ============================================================
+       Sidebar — parametric mesh cards
+       ============================================================ */
+    .mesh-list { display: flex; flex-direction: column; gap: 10px; }
+    .mesh-card {
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, var(--panel-2), rgba(15, 27, 46, .28));
+      border-radius: 15px;
+      padding: 12px;
+      transition: border-color var(--ease), background var(--ease), box-shadow var(--ease);
+    }
+    [data-theme="light"] .mesh-card { background: linear-gradient(145deg, rgba(244, 249, 254, .95), rgba(255, 255, 255, .72)); }
+    .mesh-card:focus-within { border-color: var(--border-strong); box-shadow: 0 0 0 3px rgba(45, 212, 191, .06); }
+    .mesh-card.has-error { border-color: rgba(251, 113, 133, .42); background: rgba(251, 113, 133, .045); }
+    .mesh-card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+    .var-badge {
+      width: 33px; height: 33px; border-radius: 9px; flex: 0 0 auto;
+      display: grid; place-items: center;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent);
+      border: 1px solid var(--border-strong); background: rgba(45, 212, 191, .08);
+    }
+    .mesh-titles { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+    .mesh-titles strong { font-size: 12.5px; font-weight: 600; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mesh-titles span { font-family: var(--font-mono); font-size: 8.5px; color: var(--faint); letter-spacing: .015em; direction: ltr; text-align: right; }
+    .segmented {
+      display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+      padding: 2px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: 0; background: transparent; color: var(--faint);
+      padding: 4px 7px; border-radius: 6px; cursor: pointer;
+      font-size: 9.5px; font-weight: 500; line-height: 1.25; white-space: nowrap;
+      transition: color var(--ease), background var(--ease);
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active { color: var(--accent); background: rgba(45, 212, 191, .12); }
+    .mesh-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .mesh-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .mesh-field span { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mesh-field input {
+      width: 100%; height: 33px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); font-family: var(--font-mono); font-size: 11px;
+      direction: ltr; text-align: left; padding: 0 8px;
+      transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
+      -moz-appearance: textfield;
+    }
+    .mesh-field input::-webkit-outer-spin-button,
+    .mesh-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .mesh-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 212, 191, .09); }
+    .mesh-field input:disabled { opacity: .55; }
+    .mesh-card.has-error .mesh-field input { border-color: rgba(251, 113, 133, .35); }
+    .mesh-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 9.5px; color: var(--faint); }
+    .mesh-meta .range-preview { font-family: var(--font-mono); direction: ltr; font-size: 9px; letter-spacing: -.01em; }
+    .mesh-meta .value-count { color: var(--muted); }
+    .mesh-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; margin-top: 2px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+    .mesh-summary-row strong { color: var(--text-strong); font-family: var(--font-mono); font-size: 12px; }
+    .mesh-summary-row .link-btn { font-size: 10.5px; color: var(--muted); }
+    .mesh-summary-row .link-btn:hover { color: var(--accent); }
+
+    /* Generic form fields */
+    .field-grid { display: grid; gap: 10px; }
+    .field-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field-label { display: flex; align-items: baseline; gap: 4px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .field-label b { color: var(--text); font-weight: 500; }
+    .field-label em { font-family: var(--font-mono); font-style: normal; font-size: 10px; color: var(--accent); direction: ltr; }
+    .field-label .label-en { font-family: var(--font-mono); font-size: 8px; color: var(--faint); direction: ltr; }
+    .input-shell {
+      display: flex; align-items: center; height: 38px;
+      border: 1px solid var(--border); border-radius: 9px;
+      background: var(--input-bg); overflow: hidden;
+      transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
+    }
+    .input-shell:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 212, 191, .09); }
+    .input-shell.invalid { border-color: rgba(251, 113, 133, .55); box-shadow: 0 0 0 3px rgba(251, 113, 133, .07); }
+    .input-shell input {
+      width: 100%; min-width: 0; height: 100%; border: 0; outline: 0;
+      background: transparent; color: var(--text);
+      font-family: var(--font-mono); font-size: 11.5px;
+      direction: ltr; text-align: left; padding: 0 10px;
+      -moz-appearance: textfield;
+    }
+    .input-shell input::-webkit-outer-spin-button,
+    .input-shell input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .input-shell .unit {
+      flex: 0 0 auto; align-self: stretch; display: flex; align-items: center;
+      padding: 0 8px; border-inline-start: 1px solid var(--border);
+      color: var(--faint); font-family: var(--font-mono); font-size: 8.5px; direction: ltr;
+      background: rgba(148, 163, 184, .035);
+      white-space: nowrap;
+    }
+    .field-help { font-size: 9px; color: var(--faint); margin-top: -1px; }
+    .field-help.warn { color: var(--amber); }
+    .sidebar .panel:last-of-type { margin-bottom: 0; }
+    .sidebar-foot { display: flex; align-items: center; gap: 7px; justify-content: center; color: var(--faint); font-size: 9.5px; padding: 0 4px 4px; }
+    .sidebar-foot .icon { width: 13px; height: 13px; }
+    .help-dot {
+      width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--muted); font-size: 11px; cursor: help;
+      display: grid; place-items: center; flex: 0 0 auto;
+    }
+
+    /* ============================================================
+       Main content headings & optimization cards
+       ============================================================ */
+    .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 2px 2px 0; }
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 30px; padding: 3px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel);
+      color: var(--muted); font-size: 10.5px; white-space: nowrap;
+      box-shadow: var(--shadow-soft);
+    }
+    .status-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(45, 212, 191, .5); }
+    .status-chip.stale { border-color: rgba(251, 191, 36, .28); color: var(--amber); }
+    .status-chip.stale .dot { background: var(--amber); box-shadow: 0 0 8px rgba(251, 191, 36, .4); }
+
+    .summary-grid { display: grid; grid-template-columns: 1.25fr 1.25fr 1fr 1fr; gap: 13px; margin-top: 13px; }
+    .opt-card {
+      position: relative; overflow: hidden;
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 16px; min-width: 0;
+      background: var(--panel);
+      box-shadow: var(--shadow-soft);
+      isolation: isolate;
+      animation: cardRise .38s both;
+    }
+    .opt-card:nth-child(2) { animation-delay: .04s; }
+    .opt-card:nth-child(3) { animation-delay: .08s; }
+    .opt-card:nth-child(4) { animation-delay: .12s; }
+    .summary-grid.static-cards .opt-card { animation: none; }
+    @keyframes cardRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .opt-card::after {
+      content: ""; position: absolute; z-index: -1; width: 180px; height: 180px; border-radius: 50%;
+      top: -100px; left: -70px; filter: blur(10px); pointer-events: none;
+    }
+    .opt-card.best { background: var(--summary-best-bg); border-color: rgba(45, 212, 191, .26); }
+    .opt-card.best::after { background: rgba(45, 212, 191, .11); }
+    .opt-card.worst { background: var(--summary-worst-bg); border-color: rgba(251, 113, 133, .22); }
+    .opt-card.worst::after { background: rgba(251, 113, 133, .1); }
+    .opt-card.mini { display: flex; flex-direction: column; padding: 15px; background: linear-gradient(155deg, var(--panel-2), rgba(13, 25, 43, .5)); }
+    [data-theme="light"] .opt-card.mini { background: linear-gradient(155deg, rgba(246, 250, 254, .95), rgba(255, 255, 255, .8)); }
+    .opt-top { display: flex; align-items: flex-start; gap: 9px; }
+    .opt-icon {
+      width: 31px; height: 31px; flex: 0 0 auto; border-radius: 9px;
+      display: grid; place-items: center;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    }
+    .opt-card.best .opt-icon { color: var(--accent); border-color: var(--border-strong); background: rgba(45, 212, 191, .1); }
+    .opt-card.worst .opt-icon { color: var(--rose); border-color: rgba(251, 113, 133, .25); background: rgba(251, 113, 133, .08); }
+    .opt-card.mini .opt-icon { color: var(--accent-2); }
+    .opt-icon .icon { width: 16px; height: 16px; }
+    .opt-titles { min-width: 0; flex: 1; }
+    .opt-kicker { display: block; font-size: 8.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); line-height: 1.5; }
+    .opt-titles h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--text-strong); line-height: 1.4; }
+    .opt-tag {
+      flex: 0 0 auto; font-family: var(--font-mono); font-size: 8.5px;
+      padding: 3px 6px; border-radius: 6px; color: var(--faint);
+      border: 1px solid var(--border); background: var(--panel-2);
+      direction: ltr; white-space: nowrap;
+    }
+    .opt-card.best .opt-tag { color: var(--accent); border-color: var(--border-strong); background: rgba(45, 212, 191, .08); }
+    .opt-card.worst .opt-tag { color: var(--rose); border-color: rgba(251, 113, 133, .22); background: rgba(251, 113, 133, .07); }
+    .opt-primary { display: flex; align-items: baseline; gap: 5px; margin-top: 12px; line-height: 1; }
+    .opt-primary strong {
+      font-family: var(--font-mono); font-size: clamp(25px, 2.2vw, 34px); font-weight: 600;
+      letter-spacing: -.055em; color: var(--text-strong);
+    }
+    .opt-card.best .opt-primary strong { color: var(--accent); }
+    .opt-card.worst .opt-primary strong { color: var(--rose); }
+    .opt-primary span { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); direction: ltr; }
+    .opt-caption { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .geom-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
+    .geom-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 7px; border-radius: 6px;
+      border: 1px solid var(--border); background: rgba(5, 13, 25, .24);
+      color: var(--faint); font-size: 9px; white-space: nowrap;
+    }
+    [data-theme="light"] .geom-chip { background: rgba(255,255,255,.58); }
+    .geom-chip b { font-family: var(--font-mono); color: var(--text); font-size: 9.5px; font-weight: 500; direction: ltr; }
+    .opt-metrics {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+      margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--border);
+    }
+    .opt-metric { min-width: 0; }
+    .opt-metric span { display: block; color: var(--faint); font-size: 8.5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .opt-metric b { display: block; color: var(--text); font-family: var(--font-mono); font-size: 10px; font-weight: 500; line-height: 1.55; white-space: nowrap; direction: ltr; text-align: right; }
+    [dir="rtl"] .opt-metric b { text-align: right; }
+    .mini-primary { font-family: var(--font-mono); font-size: clamp(19px, 1.6vw, 25px); font-weight: 600; color: var(--text-strong); letter-spacing: -.04em; line-height: 1; margin-top: 12px; direction: ltr; text-align: right; }
+    .mini-primary span { font-size: 9px; color: var(--muted); letter-spacing: 0; margin-inline-start: 4px; }
+    .mini-geom { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 9px; margin-bottom: 10px; color: var(--muted); font-family: var(--font-mono); font-size: 8.5px; direction: ltr; text-align: right; }
+    .mini-geom b { color: var(--text); font-weight: 500; }
+    .mini-foot { display: flex; justify-content: space-between; gap: 5px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); color: var(--faint); font-size: 8.5px; }
+    .mini-foot b { color: var(--muted); font-family: var(--font-mono); font-weight: 500; direction: ltr; }
+    .empty-card {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 146px; border: 1px dashed var(--border); border-radius: var(--radius-lg);
+      color: var(--faint); font-size: 11px; background: var(--panel-2);
+    }
+    .empty-card .icon { width: 17px; height: 17px; }
+
+    /* ============================================================
+       Visualization panel
+       ============================================================ */
+    .viz-panel { padding: 18px; }
+    .viz-panel .panel-head { margin-bottom: 12px; }
+    .panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: flex-end; }
+    .viz-controls {
+      display: grid; grid-template-columns: repeat(5, minmax(105px, 1fr)); gap: 8px;
+      padding: 10px; border: 1px solid var(--border); border-radius: 13px;
+      background: var(--panel-2);
+    }
+    .select-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .select-field > span { font-size: 9px; color: var(--muted); padding-inline-start: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: ""; position: absolute; top: 50%; inset-inline-end: 10px;
+      width: 6px; height: 6px; border-right: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint);
+      transform: translateY(-70%) rotate(45deg); pointer-events: none;
+    }
+    .select-field select {
+      width: 100%; height: 35px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); font-family: var(--font-ar); font-size: 10.5px;
+      padding: 0 9px; padding-inline-end: 25px; outline: none;
+      appearance: none; -webkit-appearance: none;
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+    .select-field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 212, 191, .08); }
+    .select-field select:disabled { opacity: .45; cursor: not-allowed; }
+    .select-field option { background: var(--panel-solid); color: var(--text); }
+
+    .slice-panel {
+      margin-top: 9px; padding: 10px 12px 9px;
+      border: 1px solid var(--border); border-radius: 13px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, .035), rgba(45, 212, 191, .025));
+    }
+    .slice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .slice-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .slice-title { color: var(--muted); font-size: 10px; }
+    .slice-value { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--accent); direction: ltr; }
+    .slice-sub { color: var(--faint); font-size: 9px; }
+    .switch-label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 9.5px; cursor: pointer; user-select: none; white-space: nowrap; }
+    .switch-label input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch-ui {
+      position: relative; display: inline-block; width: 31px; height: 17px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      transition: background var(--ease), border-color var(--ease);
+    }
+    .switch-ui::after {
+      content: ""; position: absolute; width: 11px; height: 11px; border-radius: 50%;
+      top: 2px; inset-inline-start: 2px; background: var(--faint);
+      transition: transform var(--ease), background var(--ease);
+    }
+    .switch-label input:checked + .switch-ui { background: rgba(45, 212, 191, .17); border-color: var(--border-strong); }
+    .switch-label input:checked + .switch-ui::after { background: var(--accent); transform: translateX(-14px); }
+    [dir="ltr"] .switch-label input:checked + .switch-ui::after { transform: translateX(14px); }
+    .switch-label input:focus-visible + .switch-ui { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .slice-range {
+      width: 100%; height: 17px; margin: 6px 0 0; direction: ltr;
+      appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer;
+    }
+    .slice-range:disabled { opacity: .35; cursor: not-allowed; }
+    .slice-range::-webkit-slider-runnable-track {
+      height: 3px; border-radius: 999px;
+      background: linear-gradient(90deg, rgba(45, 212, 191, .65), rgba(56, 189, 248, .4));
+    }
+    .slice-range::-moz-range-track { height: 3px; border-radius: 999px; background: rgba(45, 212, 191, .55); }
+    .slice-range::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5.5px;
+      border-radius: 50%; border: 2px solid var(--panel-solid); background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 2px 8px rgba(45, 212, 191, .35);
+    }
+    .slice-range::-moz-range-thumb {
+      width: 13px; height: 13px; border: 2px solid var(--panel-solid); border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+    }
+    .slice-labels { display: flex; justify-content: space-between; color: var(--faint); font-family: var(--font-mono); font-size: 8px; direction: ltr; }
+    .viz-notice {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-top: 9px; padding: 8px 11px; border-radius: 10px;
+      border: 1px solid var(--border-strong); background: rgba(45, 212, 191, .06);
+      color: var(--muted); font-size: 10px;
+    }
+    .viz-notice .notice-main { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .viz-notice .icon { width: 14px; height: 14px; color: var(--accent); flex: 0 0 auto; }
+    .viz-notice strong { color: var(--text); font-weight: 500; }
+
+    .plot-shell {
+      position: relative; margin-top: 10px;
+      min-height: 545px; height: min(62vh, 620px);
+      border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, .04), transparent 55%),
+        linear-gradient(160deg, var(--plot-bg), var(--bg-soft));
+    }
+    .plot-shell::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+      border-radius: inherit;
+    }
+    .plot { width: 100%; height: 100%; }
+    .plot-empty {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      color: var(--muted); font-size: 11.5px; text-align: center; padding: 24px;
+      background: radial-gradient(circle at 50% 40%, var(--panel-2), transparent 65%);
+    }
+    .plot-empty .icon { width: 36px; height: 36px; color: var(--faint); opacity: .7; }
+    .plot-empty strong { color: var(--text); font-size: 13px; font-weight: 600; }
+    .plot-stale-note {
+      position: absolute; inset-inline: 14px; top: 12px; z-index: 3;
+      display: flex; align-items: center; gap: 7px; padding: 6px 9px;
+      border: 1px solid rgba(251, 191, 36, .24); background: rgba(20, 17, 9, .6);
+      border-radius: 8px; color: var(--amber); font-size: 9.5px; backdrop-filter: blur(8px);
+    }
+    .plot-stale-note .icon { width: 13px; height: 13px; }
+    .viz-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 9px; color: var(--faint); font-size: 9px; }
+    .viz-foot-main { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .source-badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2);
+      font-size: 8.5px; color: var(--muted);
+    }
+    .source-badge.imported { border-color: rgba(56, 189, 248, .24); color: var(--accent-2); background: rgba(56, 189, 248, .06); }
+    .source-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .point-badge { font-family: var(--font-mono); font-size: 9px; direction: ltr; }
+    .chart-hint { display: inline-flex; align-items: center; gap: 5px; }
+    .chart-hint .icon { width: 12px; height: 12px; }
+
+    /* ============================================================
+       Data table
+       ============================================================ */
+    .table-panel { padding: 18px; }
+    .table-panel .panel-head { align-items: center; }
+    .table-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .search-shell {
+      display: flex; align-items: center; gap: 6px; height: 37px; min-width: 195px;
+      border: 1px solid var(--border); border-radius: 9px; background: var(--input-bg); padding: 0 9px;
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+    .search-shell:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 212, 191, .08); }
+    .search-shell .icon { width: 14px; height: 14px; color: var(--faint); flex: 0 0 auto; }
+    .search-shell input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 10.5px; }
+    .search-shell input::placeholder { color: var(--faint); }
+    .table-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0 8px; color: var(--muted); font-size: 10px; }
+    .table-bar strong { color: var(--text); font-weight: 500; }
+    .table-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); }
+    .table-bar select {
+      height: 27px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); font-size: 9.5px; padding: 0 5px; outline: none;
+    }
+    .table-wrap {
+      overflow-x: auto; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--panel-2);
+    }
+    .data-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 840px; }
+    .data-table thead th {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--panel-solid);
+      color: var(--faint); font-size: 9px; font-weight: 500; text-align: center;
+      padding: 8px 7px; border-bottom: 1px solid var(--border);
+      white-space: nowrap; user-select: none;
+    }
+    .data-table thead th:first-child { border-start-start-radius: 11px; }
+    .data-table thead th:last-child { border-start-end-radius: 11px; }
+    .data-table th button {
+      display: inline-flex; align-items: center; gap: 3px; border: 0; background: transparent;
+      color: inherit; font: inherit; cursor: pointer; padding: 1px 0; white-space: nowrap;
+    }
+    .data-table th button:hover { color: var(--accent); }
+    .sort-arrow { font-family: var(--font-mono); font-size: 8px; color: var(--faint); opacity: .7; }
+    .data-table th.sorted { color: var(--accent); }
+    .data-table th.sorted .sort-arrow { opacity: 1; color: var(--accent); }
+    .data-table tbody td {
+      padding: 7px; text-align: center; border-bottom: 1px solid var(--border);
+      color: var(--text); font-size: 10px; white-space: nowrap;
+    }
+    .data-table tbody tr { transition: background var(--ease); }
+    .data-table tbody tr:hover { background: rgba(56, 189, 248, .045); }
+    .data-table tbody tr:last-child td { border-bottom: 0; }
+    .data-table td.num { font-family: var(--font-mono); font-size: 9.5px; direction: ltr; color: var(--text); }
+    .data-table td.idx { color: var(--faint); font-family: var(--font-mono); font-size: 8.5px; direction: ltr; }
+    .data-table tbody tr.is-best { background: rgba(45, 212, 191, .055); }
+    .data-table tbody tr.is-best:hover { background: rgba(45, 212, 191, .09); }
+    .data-table tbody tr.is-worst { background: rgba(251, 113, 133, .04); }
+    .data-table tbody tr.is-worst:hover { background: rgba(251, 113, 133, .075); }
+    .data-table tbody tr.is-best td.idx { color: var(--accent); }
+    .data-table tbody tr.is-worst td.idx { color: var(--rose); }
+    .row-mark { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+    .row-mark .icon { width: 10px; height: 10px; }
+    .row-mark.best { color: var(--accent); }
+    .row-mark.worst { color: var(--rose); }
+    .empty-table td { padding: 28px 10px !important; color: var(--faint) !important; text-align: center; font-size: 11px; }
+    .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 9px; color: var(--faint); font-size: 9.5px; }
+    .page-actions { display: flex; align-items: center; gap: 5px; }
+    .page-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      height: 27px; min-width: 27px; padding: 0 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+      font-size: 9.5px; cursor: pointer; transition: color var(--ease), border-color var(--ease), background var(--ease);
+    }
+    .page-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--border-strong); background: rgba(45, 212, 191, .06); }
+    .page-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .page-current { font-family: var(--font-mono); font-size: 9px; color: var(--text); padding: 0 5px; direction: ltr; }
+
+    /* ============================================================
+       Assumptions / footer / toast
+       ============================================================ */
+    .assumptions { overflow: hidden; }
+    .assumptions summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 18px; color: var(--text-strong); font-size: 13px; font-weight: 600;
+    }
+    .assumptions summary::-webkit-details-marker { display: none; }
+    .assumptions summary .summary-title { display: flex; align-items: center; gap: 8px; }
+    .assumptions summary .icon { width: 16px; height: 16px; color: var(--accent); }
+    .assumptions summary .summary-chevron { width: 15px; height: 15px; color: var(--faint); transition: transform var(--ease); }
+    .assumptions[open] summary .summary-chevron { transform: rotate(180deg); }
+    .assumptions-body { padding: 0 18px 18px; border-top: 1px solid var(--border); }
+    .assumptions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding-top: 14px; }
+    .formula-block { min-width: 0; }
+    .formula-block h4 { margin: 0 0 6px; color: var(--text); font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .formula-block h4 .num { width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center; background: rgba(45, 212, 191, .1); color: var(--accent); font-family: var(--font-mono); font-size: 8px; }
+    .formula-block p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.75; }
+    .formula-code {
+      display: block; margin-top: 6px; padding: 7px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); font-family: var(--font-mono); font-size: 9.5px; direction: ltr; text-align: left;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .assumptions-note { grid-column: 1 / -1; margin-top: 1px; padding: 9px 11px; border-radius: 9px; background: rgba(251, 191, 36, .055); border: 1px solid rgba(251, 191, 36, .16); color: var(--muted); font-size: 9.5px; line-height: 1.7; }
+    .main-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 2px 2px 0; color: var(--faint); font-size: 9px; }
+    .main-footer .footer-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .main-footer .footer-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
+    .toast {
+      position: fixed; z-index: 120; inset-inline: 0; bottom: 22px;
+      width: fit-content; max-width: min(440px, calc(100vw - 30px)); margin: 0 auto;
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border-strong); background: var(--panel-solid);
+      color: var(--text); font-size: 11px; box-shadow: 0 14px 45px rgba(0,0,0,.3);
+      transform: translateY(18px); opacity: 0; pointer-events: none;
+      transition: transform .22s ease, opacity .22s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast .icon { width: 15px; height: 15px; color: var(--accent); flex: 0 0 auto; }
+    .toast.error { border-color: rgba(251, 113, 133, .38); }
+    .toast.error .icon { color: var(--rose); }
+    .toast.warn { border-color: rgba(251, 191, 36, .32); }
+    .toast.warn .icon { color: var(--amber); }
+
+    /* ============================================================
+       Responsive
+       ============================================================ */
+    @media (max-width: 1450px) {
+      :root { --sidebar-w: 350px; }
+    }
+    @media (max-width: 1360px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .opt-card.mini { min-height: 142px; }
+    }
+    @media (max-width: 1180px) {
+      :root { --sidebar-w: 330px; }
+      .layout { gap: 15px; }
+      .viz-controls { grid-template-columns: repeat(3, minmax(110px, 1fr)); }
+      .topbar-actions .live-pill { display: none; }
+      .plot-shell { min-height: 470px; height: 52vh; }
+    }
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      .sidebar > .panel:first-child { grid-column: 1 / -1; }
+      .sidebar-foot { grid-column: 1 / -1; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .plot-shell { height: 520px; }
+    }
+    @media (max-width: 720px) {
+      :root { --topbar-h: 68px; }
+      .topbar { padding-inline: 14px; gap: 10px; }
+      .brand-mark { width: 39px; height: 39px; border-radius: 11px; }
+      .brand-mark .icon { width: 23px; height: 23px; }
+      .brand-title { font-size: 14px; gap: 5px; }
+      .brand-sub { font-size: 9px; max-width: 44vw; }
+      .topbar-actions { gap: 5px; }
+      .topbar-actions .btn span { display: none; }
+      .topbar-actions .btn { width: 39px; padding: 0; }
+      .layout { padding: 14px 12px 28px; gap: 14px; }
+      .sidebar { display: flex; flex-direction: column; }
+      .sidebar > .panel { width: 100%; }
+      .panel, .viz-panel, .table-panel { border-radius: 17px; }
+      .summary-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .status-chip { align-self: flex-start; }
+      .viz-panel, .table-panel { padding: 14px; }
+      .viz-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .viz-panel .panel-head { flex-direction: column; gap: 10px; }
+      .panel-actions { width: 100%; justify-content: flex-start; }
+      .plot-shell { height: 420px; min-height: 420px; }
+      .plot { height: 100%; }
+      .table-panel .panel-head { align-items: flex-start; flex-direction: column; }
+      .table-tools { width: 100%; justify-content: stretch; }
+      .search-shell { flex: 1; min-width: 0; }
+      .table-tools .btn { flex: 0 0 auto; }
+      .table-tools .btn span { display: none; }
+      .table-tools .btn { width: 38px; padding: 0; }
+      .assumptions-grid { grid-template-columns: minmax(0, 1fr); }
+      .opt-card { padding: 14px; }
+      .opt-primary strong { font-size: 27px; }
+      .main-footer { flex-direction: column; align-items: flex-start; gap: 5px; }
+      .slice-top { align-items: flex-start; flex-direction: column; gap: 7px; }
+      .switch-label { align-self: flex-end; }
+    }
+    @media (max-width: 460px) {
+      .field-grid.two { grid-template-columns: minmax(0, 1fr); }
+      .viz-controls { grid-template-columns: minmax(0, 1fr); }
+      .mesh-titles span { font-size: 8px; }
+      .mesh-fields { gap: 5px; }
+      .mesh-field span { font-size: 8.5px; }
+      .mesh-field input { font-size: 10px; }
+      .seg-btn { font-size: 9px; padding: 4px 5px; }
+      .opt-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .opt-metrics .opt-metric:last-child { grid-column: 1 / -1; }
+      .plot-shell { height: 370px; min-height: 370px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Inline icon sprite keeps the single-file app dependency-free. -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-fins" viewBox="0 0 24 24">
+      <path d="M3 20h18"/><path d="M6 20V10"/><path d="M10 20V6"/><path d="M14 20V12"/><path d="M18 20V8"/>
+      <path d="M5 3c2 1.5 2 3.2 0 4.7"/><path d="M10 2.5c2 1.5 2 3.2 0 4.7"/><path d="M15 3c2 1.5 2 3.2 0 4.7"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.42 1.42"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>
+    </symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24">
+      <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+    </symbol>
+    <symbol id="i-excel" viewBox="0 0 24 24">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m8 13 3 5"/><path d="m11 13-3 5"/>
+    </symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24">
+      <path d="M3 3v18h18"/><path d="m7 14 3-3 3 3 5-6"/>
+    </symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24">
+      <path d="m12 2 8 4.5v11L12 22l-8-4.5v-11Z"/><path d="m3.5 6.8 8.5 4.7 8.5-4.7"/><path d="M12 11.5V22"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24">
+      <path d="M12 22c4 0 7-2.8 7-6.7 0-3.2-1.8-5.7-4.5-8.3-.5 2-1.5 3.2-2.7 3.8.2-3.3-1.1-6-3.3-7.8.2 3-1.3 4.6-2.7 6.6A8.6 8.6 0 0 0 5 15.3C5 19.2 8 22 12 22Z"/>
+    </symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24">
+      <path d="M12 3v18"/><path d="M5 6h14"/><path d="m5 6-3 7h6Z"/><path d="m19 6-3 7h6Z"/><path d="M8 21h8"/>
+    </symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24">
+      <path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24">
+      <path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 4 4L19 6"/>
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24">
+      <path d="M14.5 4h-5L8 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-4Z"/><circle cx="12" cy="13" r="4"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
+    </symbol>
+  </svg>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-fins"></use></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">
+            محلل الزعانف الحرارية
+            <span class="en">Heat Sink Fins</span>
+          </div>
+          <div class="brand-sub">منظومة تحليل بارامتري حراري وهندسي · Parametric Thermal &amp; Geometric Analysis</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="live-pill"><span class="pulse"></span> محرك حسابي فوري</div>
+        <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر الداكن / الفاتح" aria-label="تبديل المظهر الداكن أو الفاتح">
+          <svg class="icon theme-icon-dark"><use href="#i-moon"></use></svg>
+          <svg class="icon theme-icon-light hidden"><use href="#i-sun"></use></svg>
+        </button>
+        <button class="btn btn-primary" id="exportTopBtn" type="button" title="تصدير دفتر Excel كامل">
+          <svg class="icon"><use href="#i-excel"></use></svg>
+          <span>تصدير Excel</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- ========================================================
+           SIDEBAR — inputs and parametric mesh
+           ======================================================== -->
+      <aside class="sidebar" aria-label="مدخلات التحليل">
+        <section class="panel" id="meshPanel">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">01 · Input Mesh</span>
+              <h2>التقسيم التلقائي للقيم</h2>
+            </div>
+            <span class="count-badge" id="meshTotalBadge">—</span>
+          </div>
+          <p class="panel-desc">حدّد نطاق كل متغير هندسي ثم اختر <b>خطوة</b> أو <b>عدد تقسيمات</b>. تُولَّد جميع التوليفات المستقلة تلقائياً دون استبدال أي متغير.</p>
+          <div class="inline-alert hidden" id="meshError" role="alert"></div>
+
+          <div class="mesh-list">
+            <!-- H -->
+            <article class="mesh-card" id="card-h" data-axis-card="h">
+              <div class="mesh-card-head">
+                <div class="var-badge">H</div>
+                <div class="mesh-titles">
+                  <strong>ارتفاع الزعنفة</strong>
+                  <span>Fin height · mm</span>
+                </div>
+                <div class="segmented" role="group" aria-label="طريقة تقسيم H">
+                  <button type="button" class="seg-btn active" data-axis="h" data-mode="step">خطوة</button>
+                  <button type="button" class="seg-btn" data-axis="h" data-mode="div">تقسيمات</button>
+                </div>
+              </div>
+              <div class="mesh-fields">
+                <label class="mesh-field"><span>الحد الأدنى</span><input id="hMin" data-axis="h" data-role="min" type="number" inputmode="decimal" step="any" aria-label="الحد الأدنى لارتفاع الزعنفة بالمليمتر"></label>
+                <label class="mesh-field"><span>الحد الأعلى</span><input id="hMax" data-axis="h" data-role="max" type="number" inputmode="decimal" step="any" aria-label="الحد الأعلى لارتفاع الزعنفة بالمليمتر"></label>
+                <label class="mesh-field"><span id="hThirdLabel">الخطوة (mm)</span><input id="hThird" data-axis="h" data-role="third" type="number" inputmode="decimal" step="any" aria-label="خطوة ارتفاع الزعنفة"></label>
+              </div>
+              <div class="mesh-meta"><span class="range-preview" id="hPreview">10 → 50 mm</span><span class="value-count" id="hCount">5 قيم</span></div>
+            </article>
+
+            <!-- t1 -->
+            <article class="mesh-card" id="card-t1" data-axis-card="t1">
+              <div class="mesh-card-head">
+                <div class="var-badge">t₁</div>
+                <div class="mesh-titles">
+                  <strong>سماكة قاعدة الزعنفة</strong>
+                  <span>Fin root thickness · mm</span>
+                </div>
+                <div class="segmented" role="group" aria-label="طريقة تقسيم t1">
+                  <button type="button" class="seg-btn active" data-axis="t1" data-mode="step">خطوة</button>
+                  <button type="button" class="seg-btn" data-axis="t1" data-mode="div">تقسيمات</button>
+                </div>
+              </div>
+              <div class="mesh-fields">
+                <label class="mesh-field"><span>الحد الأدنى</span><input id="t1Min" data-axis="t1" data-role="min" type="number" inputmode="decimal" step="any" aria-label="الحد الأدنى لسماكة قاعدة الزعنفة بالمليمتر"></label>
+                <label class="mesh-field"><span>الحد الأعلى</span><input id="t1Max" data-axis="t1" data-role="max" type="number" inputmode="decimal" step="any" aria-label="الحد الأعلى لسماكة قاعدة الزعنفة بالمليمتر"></label>
+                <label class="mesh-field"><span id="t1ThirdLabel">الخطوة (mm)</span><input id="t1Third" data-axis="t1" data-role="third" type="number" inputmode="decimal" step="any" aria-label="خطوة سماكة قاعدة الزعنفة"></label>
+              </div>
+              <div class="mesh-meta"><span class="range-preview" id="t1Preview">1 → 5 mm</span><span class="value-count" id="t1Count">5 قيم</span></div>
+            </article>
+
+            <!-- t2 -->
+            <article class="mesh-card" id="card-t2" data-axis-card="t2">
+              <div class="mesh-card-head">
+                <div class="var-badge">t₂</div>
+                <div class="mesh-titles">
+                  <strong>سماكة قمة الزعنفة</strong>
+                  <span>Fin tip thickness · mm</span>
+                </div>
+                <div class="segmented" role="group" aria-label="طريقة تقسيم t2">
+                  <button type="button" class="seg-btn active" data-axis="t2" data-mode="step">خطوة</button>
+                  <button type="button" class="seg-btn" data-axis="t2" data-mode="div">تقسيمات</button>
+                </div>
+              </div>
+              <div class="mesh-fields">
+                <label class="mesh-field"><span>الحد الأدنى</span><input id="t2Min" data-axis="t2" data-role="min" type="number" inputmode="decimal" step="any" aria-label="الحد الأدنى لسماكة قمة الزعنفة بالمليمتر"></label>
+                <label class="mesh-field"><span>الحد الأعلى</span><input id="t2Max" data-axis="t2" data-role="max" type="number" inputmode="decimal" step="any" aria-label="الحد الأعلى لسماكة قمة الزعنفة بالمليمتر"></label>
+                <label class="mesh-field"><span id="t2ThirdLabel">الخطوة (mm)</span><input id="t2Third" data-axis="t2" data-role="third" type="number" inputmode="decimal" step="any" aria-label="خطوة سماكة قمة الزعنفة"></label>
+              </div>
+              <div class="mesh-meta"><span class="range-preview" id="t2Preview">0.5 → 3 mm</span><span class="value-count" id="t2Count">6 قيم</span></div>
+            </article>
+          </div>
+
+          <div class="mesh-summary-row">
+            <span>إجمالي التوليفات: <strong id="meshComboText">150</strong></span>
+            <button type="button" class="link-btn" id="resetBtn" title="استعادة جميع المدخلات إلى القيم الافتراضية">استعادة الافتراضي</button>
+          </div>
+          <div class="note-box">
+            <svg class="icon"><use href="#i-info"></use></svg>
+            <span>عندما t₁ = t₂ تكون الزعنفة مستطيلة، وعندما t₂ &lt; t₁ تكون شبه منحرفة. تُحسب الخصائص على أساس متوسط السماكة.</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">02 · Operating</span>
+              <h2>ظروف التشغيل</h2>
+            </div>
+            <span class="badge" title="الوحدات: مئوية، واط، متر، كلفن">SI</span>
+          </div>
+          <div class="field-grid two">
+            <label class="field">
+              <span class="field-label">حرارة القاعدة <em>T<sub>b</sub></em></span>
+              <span class="input-shell"><input id="Tb" type="number" inputmode="decimal" value="80" step="any" aria-label="درجة حرارة القاعدة"><span class="unit">°C</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">حرارة المحيط <em>T<sub>∞</sub></em></span>
+              <span class="input-shell"><input id="Tinf" type="number" inputmode="decimal" value="25" step="any" aria-label="درجة حرارة المحيط"><span class="unit">°C</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">الموصلية الحرارية <em>k</em></span>
+              <span class="input-shell"><input id="k" type="number" inputmode="decimal" value="205" step="any" aria-label="الموصلية الحرارية للمادة"><span class="unit">W/m·K</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">معامل الحمل <em>h</em></span>
+              <span class="input-shell"><input id="hConv" type="number" inputmode="decimal" value="50" step="any" aria-label="معامل الحمل الحراري"><span class="unit">W/m²·K</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">كثافة المادة <em>ρ</em></span>
+              <span class="input-shell"><input id="rhoMat" type="number" inputmode="decimal" value="2700" step="any" aria-label="كثافة مادة الزعنفة"><span class="unit">kg/m³</span></span>
+            </label>
+            <div class="field" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">03 · Flow &amp; Geometry</span>
+              <h2>هندسة القناة والتدفق</h2>
+            </div>
+            <button class="help-dot" type="button" title="تُحسب ΔP لقناة واحدة بين زعنفتين. عرض الخانة = W/N − متوسط السماكة.">?</button>
+          </div>
+          <div class="field-grid two">
+            <label class="field">
+              <span class="field-label">طول الزعنفة <em>L</em></span>
+              <span class="input-shell"><input id="finL" type="number" inputmode="decimal" value="50" step="any" aria-label="طول الزعنفة في اتجاه التدفق"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">عرض المشتت <em>W</em></span>
+              <span class="input-shell"><input id="sinkW" type="number" inputmode="decimal" value="100" step="any" aria-label="عرض المشتت الكلي"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">عدد الزعانف <em>N</em></span>
+              <span class="input-shell"><input id="finN" type="number" inputmode="numeric" value="10" step="1" aria-label="عدد الزعانف"><span class="unit">—</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">سرعة التدفق <em>u</em></span>
+              <span class="input-shell"><input id="flowU" type="number" inputmode="decimal" value="5" step="any" aria-label="سرعة التدفق داخل القناة"><span class="unit">m/s</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">كثافة المائع <em>ρ<sub>f</sub></em></span>
+              <span class="input-shell"><input id="fluidRho" type="number" inputmode="decimal" value="1.184" step="any" aria-label="كثافة المائع"><span class="unit">kg/m³</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">لزوجة المائع <em>μ<sub>f</sub></em></span>
+              <span class="input-shell"><input id="fluidMu" type="number" inputmode="decimal" value="1.85" step="any" aria-label="اللزوجة الديناميكية للمائع مضروبة في عشرة أس سالب خمسة"><span class="unit">×10⁻⁵ Pa·s</span></span>
+            </label>
+          </div>
+          <div class="note-box">
+            <svg class="icon"><use href="#i-wind"></use></svg>
+            <span>افتراض تدفق قسري داخل قناة مستطيلة. تُستخدم علاقة الاحتكاك الصفحية/المضطربة وفرق الضغط بين مدخل ومخرج القناة، مع فقدان دخول وخروج مقداره 1.5.</span>
+          </div>
+        </section>
+
+        <div class="sidebar-foot">
+          <svg class="icon"><use href="#i-cube"></use></svg>
+          <span>نموذج زعنفة مستقيمة · Straight fin model</span>
+        </div>
+      </aside>
+
+      <!-- ========================================================
+           MAIN DASHBOARD
+           ======================================================== -->
+      <main class="content">
+        <div class="global-alert hidden" id="globalError" role="alert">
+          <svg class="icon"><use href="#i-alert"></use></svg>
+          <div id="globalErrorText"></div>
+        </div>
+
+        <section aria-labelledby="optimization-title">
+          <div class="section-heading">
+            <div>
+              <span class="kicker">02 · Analysis</span>
+              <h2 id="optimization-title">التوليفات المثلى وأسوأ الحالات</h2>
+            </div>
+            <div class="status-chip" id="computeStatus"><span class="dot"></span><span id="computeStatusText">جاهز للحساب</span></div>
+          </div>
+          <div class="summary-grid" id="summaryGrid">
+            <div class="empty-card"><svg class="icon"><use href="#i-target"></use></svg><span>جارٍ تجهيز التحليل…</span></div>
+          </div>
+        </section>
+
+        <section class="panel viz-panel" aria-labelledby="viz-title">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">03 · Explorer</span>
+              <h2 id="viz-title">الرسم ثلاثي الأبعاد <span class="en">Interactive 3D</span></h2>
+            </div>
+            <div class="panel-actions">
+              <button class="btn btn-ghost" id="importBtn" type="button" title="استيراد ملف Excel أو CSV يحتوي أعمدة H, t1, t2">
+                <svg class="icon"><use href="#i-upload"></use></svg><span>استيراد Excel / CSV</span>
+              </button>
+              <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+              <button class="icon-btn" id="resetViewBtn" type="button" title="إعادة ضبط زاوية الكاميرا" aria-label="إعادة ضبط زاوية الكاميرا">
+                <svg class="icon"><use href="#i-reset"></use></svg>
+              </button>
+              <button class="btn btn-secondary" id="downloadPngBtn" type="button" title="تنزيل الرسم بدقة عالية">
+                <svg class="icon"><use href="#i-camera"></use></svg><span>PNG عالي الدقة</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="viz-controls">
+            <label class="select-field">
+              <span>المحور X</span>
+              <span class="select-wrap"><select id="xAxisSelect" aria-label="متغير المحور X"></select></span>
+            </label>
+            <label class="select-field">
+              <span>المحور Y</span>
+              <span class="select-wrap"><select id="yAxisSelect" aria-label="متغير المحور Y"></select></span>
+            </label>
+            <label class="select-field">
+              <span>المحور Z</span>
+              <span class="select-wrap"><select id="zAxisSelect" aria-label="متغير المحور Z"></select></span>
+            </label>
+            <label class="select-field">
+              <span>لون النقاط</span>
+              <span class="select-wrap"><select id="colorAxisSelect" aria-label="متغير تلوين النقاط"></select></span>
+            </label>
+            <label class="select-field">
+              <span>نوع الرسم</span>
+              <span class="select-wrap">
+                <select id="plotTypeSelect" aria-label="نوع الرسم ثلاثي الأبعاد">
+                  <option value="scatter">سحابة نقاط 3D</option>
+                  <option value="surface">سطح 3D</option>
+                </select>
+              </span>
+            </label>
+          </div>
+
+          <div class="slice-panel">
+            <div class="slice-top">
+              <div class="slice-info">
+                <span class="slice-title">شريحة t₂ الحالية</span>
+                <strong class="slice-value" id="sliceValue">كل الشرائح</strong>
+                <span class="slice-sub" id="sliceSub">استخدم شريط التمرير لعزل سماكة القمة</span>
+              </div>
+              <label class="switch-label">
+                <input type="checkbox" id="allSlicesToggle" checked>
+                <span class="switch-ui"></span>
+                <span>عرض جميع شرائح t₂</span>
+              </label>
+            </div>
+            <input class="slice-range" id="sliceSlider" type="range" min="0" max="0" value="0" step="1" aria-label="شريحة سماكة قمة الزعنفة">
+            <div class="slice-labels"><span id="sliceMin">—</span><span id="sliceMax">—</span></div>
+          </div>
+
+          <div class="viz-notice hidden" id="vizNotice">
+            <div class="notice-main">
+              <svg class="icon"><use href="#i-check"></use></svg>
+              <span id="vizNoticeText"></span>
+            </div>
+            <button class="link-btn hidden" id="exitImportBtn" type="button">العودة إلى الشبكة</button>
+          </div>
+
+          <div class="plot-shell">
+            <div id="plot" class="plot" role="img" aria-label="رسم تفاعلي ثلاثي الأبعاد لنتائج الزعانف الحرارية"></div>
+            <div id="plotEmpty" class="plot-empty hidden">
+              <svg class="icon"><use href="#i-cube"></use></svg>
+              <strong>لا توجد نقاط للعرض</strong>
+              <span>عدّل نطاقات المتغيرات أو أعد تعيين المدخلات.</span>
+            </div>
+            <div id="plotStaleNote" class="plot-stale-note hidden">
+              <svg class="icon"><use href="#i-alert"></use></svg>
+              <span>المدخلات الحالية غير صالحة — الرسم يعرض آخر نتيجة محسوبة.</span>
+            </div>
+          </div>
+
+          <div class="viz-foot">
+            <div class="viz-foot-main">
+              <span class="source-badge" id="dataSourceBadge"><span class="dot"></span> شبكة مولّدة</span>
+              <span class="chart-hint"><svg class="icon"><use href="#i-info"></use></svg> اسحب للتدوير · عجلة الفأرة للتكبير · Shift + سحب للتحريك</span>
+            </div>
+            <span class="point-badge" id="pointCount">—</span>
+          </div>
+        </section>
+
+        <section class="panel table-panel" aria-labelledby="table-title">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">04 · Dataset</span>
+              <h2 id="table-title">جدول النتائج الكامل</h2>
+            </div>
+            <div class="table-tools">
+              <label class="search-shell">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <input id="searchInput" type="search" placeholder="ابحث عن قيمة أو توليفة…" aria-label="البحث في جدول النتائج">
+              </label>
+              <button class="btn btn-primary" id="exportTableBtn" type="button" title="تصدير دفتر Excel كامل">
+                <svg class="icon"><use href="#i-excel"></use></svg><span>تصدير Excel</span>
+              </button>
+            </div>
+          </div>
+          <div class="table-bar">
+            <span id="tableCount">لا توجد بيانات بعد</span>
+            <label>عدد الصفوف
+              <select id="pageSize">
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="all">الكل</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="dataTable">
+              <caption class="sr-only">جميع التوليفات المحسوبة للزعانف الحرارية</caption>
+              <thead><tr id="tableHead"></tr></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="pageInfo">—</span>
+            <div class="page-actions">
+              <button class="page-btn" id="prevPage" type="button" aria-label="الصفحة السابقة"><svg class="icon" style="width:12px;height:12px"><use href="#i-chevron"></use></svg> السابق</button>
+              <span class="page-current" id="pageCurrent">1 / 1</span>
+              <button class="page-btn" id="nextPage" type="button" aria-label="الصفحة التالية">التالي <svg class="icon" style="width:12px;height:12px;transform:rotate(90deg)"><use href="#i-chevron"></use></svg></button>
+            </div>
+          </div>
+        </section>
+
+        <details class="panel assumptions">
+          <summary>
+            <span class="summary-title"><svg class="icon"><use href="#i-info"></use></svg> افتراضات النموذج والمعادلات المستخدمة</span>
+            <svg class="icon summary-chevron"><use href="#i-chevron"></use></svg>
+          </summary>
+          <div class="assumptions-body">
+            <div class="assumptions-grid">
+              <div class="formula-block">
+                <h4><span class="num">01</span> توزيع الحرارة وكفاءة الزعنفة</h4>
+                <p>تُقرَّب الزعنفة شبه المنحرفة إلى زعنفة مستقيمة بمتوسط سماكة، مع طول تصحيحي لقمة الزعنفة.</p>
+                <code class="formula-code">t_avg = (t1 + t2) / 2 ;  Lc = H + t_avg / 2</code>
+                <code class="formula-code">m = sqrt(h·P / (k·Ac)) ;  η = tanh(m·Lc) / (m·Lc)</code>
+                <code class="formula-code">T_avg = T∞ + (Tb − T∞)·η ;  T_tip = T∞ + (Tb − T∞)/cosh(m·Lc)</code>
+              </div>
+              <div class="formula-block">
+                <h4><span class="num">02</span> المقاومة الحرارية والكتلة</h4>
+                <p>التبديد الكلي يضم N زعانف متوازية، والكتلة مبنية على حجم شبه المنحرف مضروباً في كثافة المادة.</p>
+                <code class="formula-code">q = η · h · As · (Tb − T∞)</code>
+                <code class="formula-code">R_th = (Tb − T∞) / (N · q)</code>
+                <code class="formula-code">m = N · ρ · L · H · (t1 + t2) / 2</code>
+              </div>
+              <div class="formula-block">
+                <h4><span class="num">03</span> فرق الضغط في القناة</h4>
+                <p>يُحسب فرق الضغط لقناة واحدة بين زعنفتين باستخدام القطر الهيدروليكي لمقطع مستطيل، مع فقدان دخول وخروج.</p>
+                <code class="formula-code">D_h = 2·s·H / (s + H) ;  Re = ρf·u·D_h / μf</code>
+                <code class="formula-code">ΔP = (f·L / D_h + K) · ρf·u² / 2</code>
+                <code class="formula-code">f = f(Re, aspect ratio) ;  K = 1.5</code>
+              </div>
+              <div class="formula-block">
+                <h4><span class="num">04</span> نطاق الصلاحية</h4>
+                <p>هذه الأداة مخصصة للتحليل الأولي ومقارنة التوليفات البارامترية. لا تغني عن محاكاة CFD أو التحقق التجريبي للتصميم النهائي.</p>
+                <p>تُفترض خصائص ثابتة للمادة والمائع، وسطح أملس، وتدفق موزّع بالتساوي بين القنوات.</p>
+              </div>
+              <div class="assumptions-note">
+                جميع المعادلات معرّفة داخل دوال JavaScript معلّقة باللغة الإنجليزية، ويمكن تعديل المعاملات التجريبية من كائن <span dir="ltr">MODEL</span> أعلى المحرك الحسابي. وحدات الإدخال الهندسية هي المليمتر، وتُحوَّل داخلياً إلى المتر.
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <footer class="main-footer">
+          <div class="footer-left">
+            <span>Heat Sink Fins Analyzer</span>
+            <span class="footer-dot"></span>
+            <span>Single-file engineering dashboard</span>
+            <span class="footer-dot"></span>
+            <span>جاهز للعمل على GitHub Pages</span>
+          </div>
+          <div>النتائج تقديرية · راجع افتراضات النموذج قبل الاعتماد الهندسي</div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg class="icon"><use href="#i-check"></use></svg>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- CDN dependencies: Plotly for 3D visualization, SheetJS for native Excel import/export. -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" charset="utf-8"></script>
+  <script>
+'use strict';
+
+/* ============================================================================
+   HEAT SINK FIN ANALYZER
+   ----------------------------------------------------------------------------
+   All engineering formulas are deliberately isolated in this section so they
+   can be audited, tuned, or replaced without touching the interface logic.
+
+   Thermal model
+   -------------
+   The trapezoidal fin is approximated as a straight fin with the mean thickness
+   t_avg = (t1 + t2) / 2. A corrected length Lc = H + t_avg / 2 is used so the
+   convective tip is represented without a second-order boundary condition.
+
+   Flow model
+   ----------
+   Pressure drop is estimated for one rectangular channel between two fins.
+   The hydraulic diameter is based on the mean channel gap and fin height.
+   Friction is calculated with a Shah-London fRe relation for fully developed
+   laminar duct flow and the Blasius correlation for turbulent flow.
+   ============================================================================ */
+
+const MODEL = {
+  version: '1.0.0',
+  // Thermal approximation: corrected length for a convecting tip.
+  tipLengthCorrectionFactor: 0.5,
+  // Flow approximation: entrance + exit minor loss coefficient.
+  minorLossCoefficient: 1.5,
+  // Below this Reynolds number, the laminar Shah-London correlation is used.
+  laminarReLimit: 2300,
+  // The duct gap is clamped to avoid non-physical zero/negative channels.
+  minimumChannelGap_m: 1e-4,
+  // Practical guard rails for responsive browser rendering.
+  maxAxisPoints: 60,
+  maxMeshPoints: 6000,
+  maxImportRows: 5000
+};
+
+const DEFAULT_MESH = {
+  h:  { min: 10,  max: 50, mode: 'step', step: 10, div: 8, unit: 'mm', symbol: 'H' },
+  t1: { min: 1,   max: 5,  mode: 'step', step: 1,  div: 5, unit: 'mm', symbol: 't₁' },
+  t2: { min: 0.5, max: 3,  mode: 'step', step: 0.5, div: 5, unit: 'mm', symbol: 't₂' }
+};
+
+const DEFAULT_INPUTS = {
+  Tb: 80,
+  Tinf: 25,
+  k: 205,
+  hConv: 50,
+  rhoMat: 2700,
+  finL: 50,
+  sinkW: 100,
+  finN: 10,
+  flowU: 5,
+  fluidRho: 1.184,
+  fluidMu: 1.85 // displayed as ×10⁻⁵ Pa·s
+};
+
+const DEFAULT_PLOT = {
+  x: 'h',
+  y: 't1',
+  z: 'Rth',
+  color: 'DP',
+  type: 'scatter',
+  allSlices: true,
+  sliceValue: null
+};
+
+/* ----------------------------------------------------------------------------
+   General helpers
+   ---------------------------------------------------------------------------- */
+
+function deepClone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function roundClean(value, decimals = 8) {
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.round(value * factor) / factor;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function formatNumber(value, digits = 2, fallback = '—') {
+  if (!isFiniteNumber(value)) return fallback;
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false
+  }).format(value);
+}
+
+function formatGrouped(value, digits = 0, fallback = '—') {
+  if (!isFiniteNumber(value)) return fallback;
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: true
+  }).format(value);
+}
+
+function formatPercent(value, digits = 1, fallback = '—') {
+  if (!isFiniteNumber(value)) return fallback;
+  return `${formatNumber(value * 100, digits)}%`;
+}
+
+function uniqueSorted(values) {
+  const unique = [];
+  const seen = new Set();
+  for (const value of values) {
+    if (!isFiniteNumber(value)) continue;
+    const key = value.toFixed(8);
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(value);
+    }
+  }
+  return unique.sort((a, b) => a - b);
+}
+
+function findNearestIndex(values, target) {
+  if (!values.length) return 0;
+  if (!isFiniteNumber(target)) return Math.floor(values.length / 2);
+  let bestIndex = 0;
+  let bestDistance = Infinity;
+  for (let i = 0; i < values.length; i++) {
+    const distance = Math.abs(values[i] - target);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = i;
+    }
+  }
+  return bestIndex;
+}
+
+function parseLocalizedNumber(value) {
+  if (isFiniteNumber(value)) return value;
+  if (typeof value !== 'string') return NaN;
+  const normalized = value
+    .trim()
+    .replace(/[٠-٩]/g, ch => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))
+    .replace(/[۰-۹]/g, ch => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)))
+    .replace(/,/g, '')
+    .replace(/[^\d.eE+\-]/g, '');
+  if (!normalized) return NaN;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ----------------------------------------------------------------------------
+   Thermal calculations
+   ---------------------------------------------------------------------------- */
+
+/**
+ * Friction factor for fully developed / turbulent internal duct flow.
+ * The laminar relation uses the Shah-London rectangular-duct polynomial:
+ *   fRe = 96(1 - 1.3553α + 1.9467α² - 1.7012α³ + 0.9564α⁴ - 0.2537α⁵)
+ * where α is the channel aspect ratio (0..1).
+ */
+function frictionFactor(reynolds, aspectRatio) {
+  if (!(reynolds > 0)) return 0;
+
+  if (reynolds < MODEL.laminarReLimit) {
+    const a = clamp(aspectRatio, 1e-6, 1);
+    const fRe = 96 * (
+      1
+      - 1.3553 * a
+      + 1.9467 * Math.pow(a, 2)
+      - 1.7012 * Math.pow(a, 3)
+      + 0.9564 * Math.pow(a, 4)
+      - 0.2537 * Math.pow(a, 5)
+    );
+    return fRe / reynolds;
+  }
+
+  // Blasius-type turbulent friction factor. Easy to replace with a Moody or
+  // Petukhov correlation if the application requires greater accuracy.
+  if (reynolds < 20000) {
+    return 0.316 * Math.pow(reynolds, -0.25);
+  }
+  return 0.184 * Math.pow(reynolds, -0.20);
+}
+
+function getFlowRegime(reynolds) {
+  if (!(reynolds > 0)) return '—';
+  if (reynolds < MODEL.laminarReLimit) return 'Laminar';
+  if (reynolds < 4000) return 'Transitional';
+  return 'Turbulent';
+}
+
+/**
+ * Calculate the complete thermal / hydraulic / mass performance of a fin array.
+ *
+ * @param {{H_mm:number, t1_mm:number, t2_mm:number}} geometry
+ * @param {object} constants Internal SI constants. L_m and W_m are in metres.
+ * @returns {object} Row values used by the table, plots, and Excel export.
+ */
+function calculateFinPerformance(geometry, constants) {
+  const H_mm = geometry.H_mm;
+  const t1_mm = geometry.t1_mm;
+  const t2_mm = geometry.t2_mm;
+
+  // Geometry in metres.
+  const H = H_mm / 1000;
+  const t1 = t1_mm / 1000;
+  const t2 = t2_mm / 1000;
+  const tAvg = Math.max((t1 + t2) / 2, 1e-9);
+  const L = constants.L_m;
+
+  // Rectangular-fin approximation with mean trapezoidal thickness.
+  const perimeter = 2 * (L + tAvg);          // cross-section wetted perimeter
+  const crossArea = L * tAvg;                // conduction cross-sectional area
+  const correctedHeight = H + MODEL.tipLengthCorrectionFactor * tAvg;
+  const finParameter = Math.sqrt((constants.hConv * perimeter) / (constants.k * crossArea));
+  const mLc = finParameter * correctedHeight;
+  const efficiency = mLc > 1e-10 ? Math.tanh(mLc) / mLc : 1;
+  const surfaceArea = perimeter * correctedHeight;
+
+  const thetaBase = constants.Tb - constants.Tinf;
+  const heatPerFin = efficiency * constants.hConv * surfaceArea * thetaBase;
+  const heatTotal = heatPerFin * constants.N;
+  const RthPerFin = heatPerFin > 0 ? thetaBase / heatPerFin : NaN;
+  const RthTotal = heatTotal > 0 ? thetaBase / heatTotal : NaN;
+
+  // Average and tip temperatures from the classic adiabatic-tip solution,
+  // evaluated with the corrected length.
+  const Tavg_C = constants.Tinf + thetaBase * efficiency;
+  const Ttip_C = constants.Tinf + thetaBase / Math.max(Math.cosh(mLc), 1);
+
+  // Trapezoidal fin volume × material density × number of fins.
+  const massPerFin = constants.rhoMat * L * H * tAvg;
+  const massTotal = massPerFin * constants.N;
+
+  // Mean channel gap between adjacent fins. A positive clamp prevents
+  // division-by-zero for unusual user inputs; generated meshes are constrained
+  // separately by the UI validation.
+  const pitch = constants.W_m / constants.N;
+  const rawGap = pitch - tAvg;
+  const channelGap = Math.max(rawGap, MODEL.minimumChannelGap_m);
+  const hydraulicDiameter = (2 * channelGap * H) / (channelGap + H);
+  const reynolds = (constants.rhoF * constants.u * hydraulicDiameter) / constants.muF;
+  const friction = frictionFactor(reynolds, channelGap / H);
+  const dynamicPressure = 0.5 * constants.rhoF * constants.u * constants.u;
+  const pressureDrop = (friction * (L / hydraulicDiameter) + MODEL.minorLossCoefficient) * dynamicPressure;
+  const channelFlowArea = channelGap * H;
+  const totalFlowRate = constants.N * constants.u * channelFlowArea;
+
+  return {
+    H_mm,
+    t1_mm,
+    t2_mm,
+    tAvg_mm: tAvg * 1000,
+    Tavg_C,
+    Ttip_C,
+    Rth_K_W: RthTotal,          // array total thermal resistance
+    RthPerFin_K_W: RthPerFin,   // single-fin thermal resistance
+    DP_Pa: pressureDrop,
+    mass_kg: massTotal,
+    massPerFin_kg: massPerFin,
+    eta: efficiency,
+    q_W: heatTotal,
+    qPerFin_W: heatPerFin,
+    Re: reynolds,
+    frictionFactor: friction,
+    Dh_mm: hydraulicDiameter * 1000,
+    gap_mm: channelGap * 1000,
+    rawGap_mm: rawGap * 1000,
+    flowRate_m3s: totalFlowRate,
+    flowRegime: getFlowRegime(reynolds),
+    channelClamped: rawGap <= MODEL.minimumChannelGap_m
+  };
+}
+
+/* ----------------------------------------------------------------------------
+   Parametric mesh generation & validation
+   ---------------------------------------------------------------------------- */
+
+function countAxisValues(config) {
+  if (!config) return 0;
+  const min = Number(config.min);
+  const max = Number(config.max);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) return 0;
+  if (max === min) return 1;
+  if (config.mode === 'step') {
+    const step = Number(config.step);
+    if (!(step > 0)) return 0;
+    return Math.floor((max - min) / step + 1e-9) + 1;
+  }
+  const div = Number(config.div);
+  if (!Number.isInteger(div) || div < 1) return 0;
+  return div + 1;
+}
+
+function getAxisValues(config) {
+  const count = countAxisValues(config);
+  if (!count) return [];
+  const min = Number(config.min);
+  const max = Number(config.max);
+  if (count === 1 || max === min) return [roundClean(min, 8)];
+  if (config.mode === 'step') {
+    const step = Number(config.step);
+    return Array.from({ length: count }, (_, i) => roundClean(min + i * step, 8));
+  }
+  const div = Number(config.div);
+  return Array.from({ length: count }, (_, i) => roundClean(min + ((max - min) * i) / div, 8));
+}
+
+function getAxisStats(config) {
+  const count = countAxisValues(config);
+  if (!count) {
+    return { count: 0, min: NaN, max: NaN, last: NaN, unit: config.unit, valid: false };
+  }
+  const min = Number(config.min);
+  const max = Number(config.max);
+  let last = max;
+  if (count > 1 && config.mode === 'step' && max !== min) {
+    last = roundClean(min + (count - 1) * Number(config.step), 8);
+  }
+  return {
+    count,
+    min,
+    max,
+    last,
+    unit: config.unit,
+    valid: true,
+    endsOnMax: Math.abs(last - max) < 1e-8
+  };
+}
+
+/**
+ * Validate the three independent mesh ranges and return useful metadata.
+ */
+function validateMesh(mesh) {
+  const errors = [];
+  const invalidAxes = new Set();
+  const stats = {};
+  const counts = {};
+
+  for (const axis of ['h', 't1', 't2']) {
+    const config = mesh[axis];
+    const symbol = config.symbol || axis;
+    stats[axis] = getAxisStats(config);
+    counts[axis] = stats[axis].count;
+
+    if (!Number.isFinite(Number(config.min)) || !Number.isFinite(Number(config.max))) {
+      errors.push(`حدد قيمتي الحد الأدنى والأعلى لـ ${symbol}.`);
+      invalidAxes.add(axis);
+      continue;
+    }
+    if (Number(config.max) < Number(config.min)) {
+      errors.push(`الحد الأعلى لـ ${symbol} يجب أن يكون أكبر من أو يساوي الحد الأدنى.`);
+      invalidAxes.add(axis);
+      continue;
+    }
+    if (Number(config.max) > Number(config.min)) {
+      if (config.mode === 'step') {
+        const step = Number(config.step);
+        if (!(step > 0)) {
+          errors.push(`الخطوة الخاصة بـ ${symbol} يجب أن تكون رقماً موجباً.`);
+          invalidAxes.add(axis);
+        }
+      } else {
+        const div = Number(config.div);
+        if (!Number.isInteger(div) || div < 1) {
+          errors.push(`عدد تقسيمات ${symbol} يجب أن يكون عدداً صحيحاً موجباً.`);
+          invalidAxes.add(axis);
+        }
+      }
+    }
+    if (counts[axis] > MODEL.maxAxisPoints) {
+      errors.push(`عدد قيم ${symbol} كبير جداً (${counts[axis]}). الحد الأقصى ${MODEL.maxAxisPoints} قيمة لكل محور.`);
+      invalidAxes.add(axis);
+    }
+  }
+
+  const total = (counts.h || 0) * (counts.t1 || 0) * (counts.t2 || 0);
+  if (total > MODEL.maxMeshPoints) {
+    errors.push(`عدد التوليفات ${formatGrouped(total)} يتجاوز الحد الآمن ${formatGrouped(MODEL.maxMeshPoints)}. قلّل عدد التقسيمات أو استخدم خطوة أكبر.`);
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    invalidAxes,
+    stats,
+    counts,
+    total
+  };
+}
+
+function buildMeshGeometries(mesh) {
+  const hValues = getAxisValues(mesh.h);
+  const t1Values = getAxisValues(mesh.t1);
+  const t2Values = getAxisValues(mesh.t2);
+  const geometries = [];
+
+  // Full Cartesian product: every H × t1 × t2 combination.
+  for (const H_mm of hValues) {
+    for (const t1_mm of t1Values) {
+      for (const t2_mm of t2Values) {
+        geometries.push({ H_mm, t1_mm, t2_mm });
+      }
+    }
+  }
+  return geometries;
+}
+
+/* ----------------------------------------------------------------------------
+   Input reading & constants validation
+   ---------------------------------------------------------------------------- */
+
+const CONSTANT_INPUT_IDS = [
+  'Tb', 'Tinf', 'k', 'hConv', 'rhoMat',
+  'finL', 'sinkW', 'finN', 'flowU', 'fluidRho', 'fluidMu'
+];
+
+function inputValue(id) {
+  const element = document.getElementById(id);
+  if (!element) return NaN;
+  return parseLocalizedNumber(element.value);
+}
+
+function readConstantsFromInputs() {
+  const L_mm = inputValue('finL');
+  const W_mm = inputValue('sinkW');
+  const muDisplay = inputValue('fluidMu');
+  return {
+    Tb: inputValue('Tb'),
+    Tinf: inputValue('Tinf'),
+    k: inputValue('k'),
+    hConv: inputValue('hConv'),
+    rhoMat: inputValue('rhoMat'),
+    L_mm,
+    W_mm,
+    N: inputValue('finN'),
+    u: inputValue('flowU'),
+    rhoF: inputValue('fluidRho'),
+    muDisplay,
+    L_m: L_mm / 1000,
+    W_m: W_mm / 1000,
+    muF: muDisplay * 1e-5
+  };
+}
+
+function validateConstants(constants) {
+  const errors = [];
+  const invalidIds = new Set();
+  const requirePositive = (id, label) => {
+    const value = {
+      Tb: constants.Tb, Tinf: constants.Tinf, k: constants.k,
+      hConv: constants.hConv, rhoMat: constants.rhoMat, finL: constants.L_mm,
+      sinkW: constants.W_mm, finN: constants.N, flowU: constants.u,
+      fluidRho: constants.rhoF, fluidMu: constants.muDisplay
+    }[id];
+    if (!isFiniteNumber(value)) {
+      errors.push(`${label} مطلوب ويجب أن يكون رقماً.`);
+      invalidIds.add(id);
+      return false;
+    }
+    return true;
+  };
+
+  requirePositive('Tb', 'حرارة القاعدة Tb');
+  requirePositive('Tinf', 'حرارة المحيط T∞');
+  requirePositive('k', 'الموصلية الحرارية k');
+  requirePositive('hConv', 'معامل الحمل الحراري h');
+  requirePositive('rhoMat', 'كثافة المادة ρ');
+  requirePositive('finL', 'طول الزعنفة L');
+  requirePositive('sinkW', 'عرض المشتت W');
+  requirePositive('finN', 'عدد الزعانف N');
+  requirePositive('flowU', 'سرعة التدفق u');
+  requirePositive('fluidRho', 'كثافة المائع ρf');
+  requirePositive('fluidMu', 'لزوجة المائع μf');
+
+  if (!(constants.Tb > constants.Tinf)) {
+    errors.push('حرارة القاعدة Tb يجب أن تكون أعلى من حرارة المحيط T∞ لوجود تبديد حراري.');
+    invalidIds.add('Tb');
+    invalidIds.add('Tinf');
+  }
+  if (!(constants.k > 0)) invalidIds.add('k');
+  if (!(constants.hConv > 0)) invalidIds.add('hConv');
+  if (!(constants.rhoMat > 0)) invalidIds.add('rhoMat');
+  if (!(constants.L_mm > 0)) invalidIds.add('finL');
+  if (!(constants.W_mm > 0)) invalidIds.add('sinkW');
+  if (!(constants.N >= 2) || !Number.isInteger(constants.N)) {
+    errors.push('عدد الزعانف N يجب أن يكون عدداً صحيحاً ≥ 2 لحساب قناة تدفق.');
+    invalidIds.add('finN');
+  }
+  if (!(constants.u > 0)) invalidIds.add('flowU');
+  if (!(constants.rhoF > 0)) invalidIds.add('fluidRho');
+  if (!(constants.muF > 0)) invalidIds.add('fluidMu');
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    invalidIds
+  };
+}
+
+/* ----------------------------------------------------------------------------
+   Dataset construction & extrema
+   ---------------------------------------------------------------------------- */
+
+function computeExtremes(rows) {
+  if (!rows.length) {
+    return { best: null, worst: null, minMass: null, minDP: null };
+  }
+  let best = rows[0];
+  let worst = rows[0];
+  let minMass = rows[0];
+  let minDP = rows[0];
+
+  for (const row of rows) {
+    if (row.Rth_K_W < best.Rth_K_W) best = row;
+    if (row.Rth_K_W > worst.Rth_K_W) worst = row;
+    if (row.mass_kg < minMass.mass_kg) minMass = row;
+    if (row.DP_Pa < minDP.DP_Pa) minDP = row;
+  }
+  return { best, worst, minMass, minDP };
+}
+
+/**
+ * Build a fully calculated dataset from generated geometry or imported rows.
+ * The caller validates inputs before invoking this function.
+ */
+function buildDataset(geometries, constants) {
+  const rows = geometries.map((geometry, index) => ({
+    id: index + 1,
+    ...calculateFinPerformance(geometry, constants)
+  }));
+  return {
+    rows,
+    extremes: computeExtremes(rows)
+  };
+}
+/* ============================================================================
+   UI STATE, AXIS DEFINITIONS, AND DASHBOARD RENDERING
+   ============================================================================ */
+
+const AXIS_VARS = {
+  h: {
+    key: 'h', label: 'H', name: 'ارتفاع الزعنفة', unit: 'mm',
+    axisTitle: 'H (mm)', decimals: 2, color: '#2dd4bf',
+    get: row => row.H_mm
+  },
+  t1: {
+    key: 't1', label: 't₁', name: 'سماكة القاعدة', unit: 'mm',
+    axisTitle: 't₁ (mm)', decimals: 2, color: '#38bdf8',
+    get: row => row.t1_mm
+  },
+  Tavg: {
+    key: 'Tavg', label: 'T̄', name: 'متوسط الحرارة', unit: '°C',
+    axisTitle: 'T̄ (°C)', decimals: 2, color: '#fbbf24',
+    get: row => row.Tavg_C
+  },
+  Ttip: {
+    key: 'Ttip', label: 'T_tip', name: 'حرارة القمة', unit: '°C',
+    axisTitle: 'T_tip (°C)', decimals: 2, color: '#f59e0b',
+    get: row => row.Ttip_C
+  },
+  Rth: {
+    key: 'Rth', label: 'R_th', name: 'المقاومة الحرارية', unit: 'K/W',
+    axisTitle: 'R_th (K/W)', decimals: 4, color: '#fb7185',
+    get: row => row.Rth_K_W
+  },
+  DP: {
+    key: 'DP', label: 'ΔP', name: 'فرق الضغط', unit: 'Pa',
+    axisTitle: 'ΔP (Pa)', decimals: 2, color: '#a78bfa',
+    get: row => row.DP_Pa
+  },
+  mass: {
+    key: 'mass', label: 'm', name: 'الكتلة', unit: 'kg',
+    axisTitle: 'm (kg)', decimals: 4, color: '#c084fc',
+    get: row => row.mass_kg
+  },
+  eta: {
+    key: 'eta', label: 'η', name: 'كفاءة الزعنفة', unit: '—',
+    axisTitle: 'η (–)', decimals: 3, color: '#34d399',
+    get: row => row.eta
+  },
+  q: {
+    key: 'q', label: 'Q', name: 'الحرارة الكلية', unit: 'W',
+    axisTitle: 'Q (W)', decimals: 2, color: '#22d3ee',
+    get: row => row.q_W
+  },
+  Re: {
+    key: 'Re', label: 'Re', name: 'رقم رينولدز', unit: '—',
+    axisTitle: 'Re (–)', decimals: 0, color: '#818cf8',
+    get: row => row.Re
+  }
+};
+
+const AXIS_ORDER = ['h', 't1', 'Tavg', 'Ttip', 'Rth', 'DP', 'mass', 'eta', 'q', 'Re'];
+
+const TABLE_COLUMNS = [
+  { key: 'id', label: '#', digits: 0, sortable: true, className: 'idx' },
+  { key: 'H_mm', label: 'H (mm)', digits: 2, className: 'num' },
+  { key: 't1_mm', label: 't₁ (mm)', digits: 2, className: 'num' },
+  { key: 't2_mm', label: 't₂ (mm)', digits: 2, className: 'num' },
+  { key: 'Tavg_C', label: 'T̄ (°C)', digits: 2, className: 'num' },
+  { key: 'Ttip_C', label: 'T_tip (°C)', digits: 2, className: 'num' },
+  { key: 'Rth_K_W', label: 'R_th (K/W)', digits: 4, className: 'num' },
+  { key: 'DP_Pa', label: 'ΔP (Pa)', digits: 2, className: 'num' },
+  { key: 'mass_kg', label: 'm (kg)', digits: 4, className: 'num' },
+  { key: 'eta', label: 'η', digits: 3, className: 'num' },
+  { key: 'Re', label: 'Re', digits: 0, className: 'num' }
+];
+
+const state = {
+  mesh: deepClone(DEFAULT_MESH),
+  constants: null,
+  source: 'generated',
+  importedRows: null,
+  importedName: '',
+  data: [],
+  extremes: null,
+  meshValidation: null,
+  constantsValidation: null,
+  stale: false,
+  computeTimer: null,
+  searchTimer: null,
+  toastTimer: null,
+  theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+  plotReady: false,
+  plotRendered: false,
+  plotTypeFallbackShown: false,
+  summaryRendered: false,
+  table: {
+    search: '',
+    sortKey: 'Rth_K_W',
+    sortDir: 'asc',
+    page: 1,
+    pageSize: 25
+  },
+  plot: deepClone(DEFAULT_PLOT),
+  lastComputeMs: 0
+};
+
+/* ----------------------------------------------------------------------------
+   Generic DOM helpers
+   ---------------------------------------------------------------------------- */
+
+const byId = id => document.getElementById(id);
+
+function setText(id, text) {
+  const el = byId(id);
+  if (el) el.textContent = text;
+}
+
+function setHidden(id, hidden) {
+  const el = byId(id);
+  if (el) el.classList.toggle('hidden', Boolean(hidden));
+}
+
+function formatInputValue(value) {
+  if (!isFiniteNumber(value)) return '';
+  return String(roundClean(value, 8));
+}
+
+function formatLength(value) {
+  if (!isFiniteNumber(value)) return '—';
+  const digits = Math.abs(value) < 10 ? 2 : 1;
+  return `${formatNumber(value, digits)} mm`;
+}
+
+function toast(message, type = 'success') {
+  const el = byId('toast');
+  const text = byId('toastText');
+  if (!el || !text) return;
+  clearTimeout(state.toastTimer);
+  text.textContent = message;
+  el.classList.remove('error', 'warn');
+  if (type === 'error') el.classList.add('error');
+  if (type === 'warn') el.classList.add('warn');
+  el.classList.add('show');
+  state.toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+}
+
+function setStatusChip(mode, text) {
+  const chip = byId('computeStatus');
+  if (!chip) return;
+  chip.classList.toggle('stale', mode === 'stale');
+  const textEl = byId('computeStatusText');
+  if (textEl) textEl.textContent = text;
+}
+
+function setUpdatingStatus() {
+  setStatusChip('ok', 'جارٍ إعادة الحساب…');
+}
+
+/* ----------------------------------------------------------------------------
+   Mesh input synchronization
+   ---------------------------------------------------------------------------- */
+
+function populateMeshInputs() {
+  for (const axis of ['h', 't1', 't2']) {
+    const config = state.mesh[axis];
+    const minEl = byId(`${axis}Min`);
+    const maxEl = byId(`${axis}Max`);
+    const thirdEl = byId(`${axis}Third`);
+    if (minEl) minEl.value = formatInputValue(config.min);
+    if (maxEl) maxEl.value = formatInputValue(config.max);
+    if (thirdEl) thirdEl.value = formatInputValue(config.mode === 'step' ? config.step : config.div);
+    const label = byId(`${axis}ThirdLabel`);
+    if (label) label.textContent = config.mode === 'step' ? `الخطوة (${config.unit})` : 'التقسيمات';
+    document.querySelectorAll(`.seg-btn[data-axis="${axis}"]`).forEach(btn => {
+      const active = btn.dataset.mode === config.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  refreshMeshCardTexts();
+}
+
+function syncMeshFromInputs() {
+  for (const axis of ['h', 't1', 't2']) {
+    const config = state.mesh[axis];
+    config.min = parseLocalizedNumber(byId(`${axis}Min`)?.value);
+    config.max = parseLocalizedNumber(byId(`${axis}Max`)?.value);
+    const third = parseLocalizedNumber(byId(`${axis}Third`)?.value);
+    if (config.mode === 'step') config.step = third;
+    else config.div = third;
+  }
+}
+
+function refreshMeshCardTexts() {
+  let total = 1;
+  let validTotal = true;
+  for (const axis of ['h', 't1', 't2']) {
+    const config = state.mesh[axis];
+    const stats = getAxisStats(config);
+    const preview = byId(`${axis}Preview`);
+    const count = byId(`${axis}Count`);
+    if (preview) {
+      preview.textContent = stats.valid
+        ? (stats.count === 1
+          ? `${formatNumber(stats.min, 2)} ${config.unit}`
+          : `${formatNumber(stats.min, 2)} → ${formatNumber(stats.last, 2)} ${config.unit}`)
+        : 'نطاق غير صالح';
+    }
+    if (count) count.textContent = stats.valid ? `${stats.count} ${stats.count === 1 ? 'قيمة' : 'قيم'}` : '—';
+    if (stats.valid) total *= stats.count;
+    else validTotal = false;
+  }
+
+  const badge = byId('meshTotalBadge');
+  const combo = byId('meshComboText');
+  const importedMode = state.source === 'imported';
+  if (badge) {
+    badge.textContent = importedMode ? 'مستورد' : (validTotal ? `${formatGrouped(total)} توليفة` : '—');
+    badge.title = importedMode
+      ? 'أنت تعرض بيانات مستوردة. تعديل أي نطاق يعيدك إلى الشبكة المولّدة.'
+      : 'إجمالي عدد التوليفات في الشبكة';
+  }
+  if (combo) {
+    combo.textContent = importedMode
+      ? `${formatGrouped(state.importedRows ? state.importedRows.length : 0)} صف`
+      : (validTotal ? formatGrouped(total) : '—');
+  }
+}
+
+function setAxisMode(axis, mode) {
+  if (!state.mesh[axis]) return;
+  // Persist whatever is currently visible before switching the mode.
+  syncMeshFromInputs();
+  state.mesh[axis].mode = mode;
+  populateMeshInputs();
+  if (state.source === 'imported') {
+    switchToGeneratedMode({ silent: true });
+  }
+  scheduleCompute(0);
+}
+
+/* ----------------------------------------------------------------------------
+   Validation UI
+   ---------------------------------------------------------------------------- */
+
+function clearInvalidShells() {
+  document.querySelectorAll('.input-shell.invalid').forEach(el => el.classList.remove('invalid'));
+  document.querySelectorAll('.mesh-card.has-error').forEach(el => el.classList.remove('has-error'));
+}
+
+function renderValidationUI(constantValidation, meshValidation, extraErrors = [], extraInvalidIds = new Set()) {
+  clearInvalidShells();
+
+  for (const id of constantValidation.invalidIds) {
+    const input = byId(id);
+    if (input) input.closest('.input-shell')?.classList.add('invalid');
+  }
+  for (const id of extraInvalidIds) {
+    const input = byId(id);
+    if (input) input.closest('.input-shell')?.classList.add('invalid');
+  }
+
+  if (state.source === 'generated' && meshValidation) {
+    for (const axis of meshValidation.invalidAxes) {
+      byId(`card-${axis}`)?.classList.add('has-error');
+    }
+    // Also mark axes whose count exceeds the guardrail, even when no other
+    // range error was recorded.
+    for (const axis of ['h', 't1', 't2']) {
+      const stats = meshValidation.stats?.[axis];
+      if (!stats || !stats.valid || stats.count > MODEL.maxAxisPoints) {
+        byId(`card-${axis}`)?.classList.add('has-error');
+      }
+    }
+  }
+
+  const meshErrorEl = byId('meshError');
+  if (meshErrorEl) {
+    const showMeshErrors = state.source === 'generated' && meshValidation && !meshValidation.ok;
+    meshErrorEl.classList.toggle('hidden', !showMeshErrors);
+    if (showMeshErrors) {
+      meshErrorEl.innerHTML = `<ul>${meshValidation.errors.map(message => `<li>${escapeHtml(message)}</li>`).join('')}</ul>`;
+    }
+  }
+
+  const allErrors = [
+    ...((meshValidation && state.source === 'generated') ? meshValidation.errors : []),
+    ...constantValidation.errors,
+    ...extraErrors
+  ];
+  const uniqueErrors = [...new Set(allErrors)];
+  const globalEl = byId('globalError');
+  const globalText = byId('globalErrorText');
+  if (globalEl && globalText) {
+    globalEl.classList.toggle('hidden', uniqueErrors.length === 0);
+    if (uniqueErrors.length) {
+      globalText.innerHTML = `<ul>${uniqueErrors.map(message => `<li>${escapeHtml(message)}</li>`).join('')}</ul>`;
+    }
+  }
+
+  return uniqueErrors;
+}
+
+/* ----------------------------------------------------------------------------
+   Core computation orchestration
+   ---------------------------------------------------------------------------- */
+
+function getChannelGapValidation(constants, meshValidation) {
+  // Generated meshes must not contain a negative mean channel gap. Imported
+  // rows are clamped inside the calculation function and reported in export.
+  if (state.source !== 'generated' || !meshValidation || !meshValidation.ok) return [];
+  const maxT1 = Number(state.mesh.t1.max);
+  const maxT2 = Number(state.mesh.t2.max);
+  const maxMeanThickness = (maxT1 + maxT2) / 2;
+  const pitch = constants.W_mm / constants.N;
+  if (!isFiniteNumber(pitch) || pitch - maxMeanThickness <= MODEL.minimumChannelGap_m * 1000) {
+    return [`الخانة بين الزعانف غير كافية عند أكبر سماكة. زد عرض المشتت W أو عدد الزعانف N، أو قلّل سماكات الزعانف.`];
+  }
+  return [];
+}
+
+function markStale() {
+  state.stale = true;
+  setStatusChip('stale', 'راجع المدخلات');
+  setHidden('plotStaleNote', !(state.data.length > 0));
+  updateExportButtons();
+}
+
+function markFresh(rows) {
+  state.stale = false;
+  const ms = Math.round(state.lastComputeMs);
+  const label = state.source === 'imported'
+    ? `${formatGrouped(rows.length)} صف مستورد · ${ms} ms`
+    : `${formatGrouped(rows.length)} توليفة · ${ms} ms`;
+  setStatusChip('ok', label);
+  setHidden('plotStaleNote', true);
+  updateExportButtons();
+}
+
+function computeAndRender(options = {}) {
+  const started = performance.now();
+  syncMeshFromInputs();
+
+  const constants = readConstantsFromInputs();
+  const constantValidation = validateConstants(constants);
+  const meshValidation = validateMesh(state.mesh);
+  const extraErrors = getChannelGapValidation(constants, meshValidation);
+  const extraInvalidIds = new Set();
+  if (extraErrors.length) {
+    extraInvalidIds.add('sinkW');
+    extraInvalidIds.add('finN');
+  }
+
+  const allErrors = renderValidationUI(constantValidation, meshValidation, extraErrors, extraInvalidIds);
+  refreshMeshCardTexts();
+  state.constantsValidation = constantValidation;
+  state.meshValidation = meshValidation;
+  state.constants = constants;
+
+  const datasetInvalid = !constantValidation.ok
+    || extraErrors.length > 0
+    || (state.source === 'generated' && !meshValidation.ok)
+    || (state.source === 'imported' && (!state.importedRows || state.importedRows.length === 0));
+
+  if (datasetInvalid) {
+    markStale();
+    return false;
+  }
+
+  let geometries;
+  if (state.source === 'generated') {
+    geometries = buildMeshGeometries(state.mesh);
+  } else {
+    geometries = state.importedRows.map(row => ({
+      H_mm: row.H_mm,
+      t1_mm: row.t1_mm,
+      t2_mm: row.t2_mm
+    }));
+  }
+
+  if (!geometries.length) {
+    state.data = [];
+    state.extremes = null;
+    state.stale = false;
+    setStatusChip('stale', 'لا توجد نقاط');
+    updateSummaryUI();
+    refreshSliceControls();
+    renderPlot();
+    renderTable();
+    updateSourceUI();
+    updateExportButtons();
+    return false;
+  }
+
+  const dataset = buildDataset(geometries, constants);
+  const clampedRows = dataset.rows.filter(row => row.channelClamped).length;
+  state.data = dataset.rows;
+  state.extremes = dataset.extremes;
+  state.lastComputeMs = performance.now() - started;
+  state.stale = false;
+
+  updateSummaryUI();
+  updateSourceUI();
+  refreshSliceControls();
+  renderPlot();
+  renderTable();
+  markFresh(dataset.rows);
+  updateExportButtons();
+
+  if (state.source === 'imported' && clampedRows > 0 && !options.silent) {
+    toast(`تنبيه: ${formatGrouped(clampedRows)} صف بقناة مقيدة عند حد أدنى — راجع W وN.`, 'warn');
+  }
+
+  return true;
+}
+
+function scheduleCompute(delay = 140) {
+  clearTimeout(state.computeTimer);
+  setUpdatingStatus();
+  state.computeTimer = setTimeout(() => computeAndRender(), delay);
+}
+
+function switchToGeneratedMode({ silent = false } = {}) {
+  if (state.source === 'generated' && !state.importedRows) return;
+  state.source = 'generated';
+  state.importedRows = null;
+  state.importedName = '';
+  updateSourceUI();
+  if (!silent) toast('تم الرجوع إلى الشبكة المولّدة من النطاقات الحالية.');
+  scheduleCompute(0);
+}
+
+/* ----------------------------------------------------------------------------
+   Summary cards
+   ---------------------------------------------------------------------------- */
+
+function geometryChips(row) {
+  return `
+    <div class="geom-chips">
+      <span class="geom-chip">H <b>${formatNumber(row.H_mm, 2)}</b> mm</span>
+      <span class="geom-chip">t₁ <b>${formatNumber(row.t1_mm, 2)}</b> mm</span>
+      <span class="geom-chip">t₂ <b>${formatNumber(row.t2_mm, 2)}</b> mm</span>
+      <span class="geom-chip">η <b>${formatNumber(row.eta, 3)}</b></span>
+    </div>`;
+}
+
+function summaryMetrics(row) {
+  return `
+    <div class="opt-metrics">
+      <div class="opt-metric"><span>T̄ / T_tip</span><b>${formatNumber(row.Tavg_C, 1)} / ${formatNumber(row.Ttip_C, 1)} °C</b></div>
+      <div class="opt-metric"><span>ΔP</span><b>${formatNumber(row.DP_Pa, 1)} Pa</b></div>
+      <div class="opt-metric"><span>Mass</span><b>${formatNumber(row.mass_kg, 4)} kg</b></div>
+    </div>`;
+}
+
+function updateSummaryUI() {
+  const grid = byId('summaryGrid');
+  if (!grid) return;
+  // Animate the cards only on the first populated render. Later edits update
+  // values in place and should not flicker the whole summary area.
+  grid.classList.toggle('static-cards', state.summaryRendered);
+  const extremes = state.extremes;
+  if (!extremes || !state.data.length) {
+    grid.innerHTML = `
+      <div class="empty-card"><svg class="icon"><use href="#i-target"></use></svg><span>لا توجد توليفات محسوبة بعد.</span></div>
+      <div class="empty-card"><svg class="icon"><use href="#i-chart"></use></svg><span>سيظهر تحليل أفضل وأسوأ الحالات هنا.</span></div>
+      <div class="empty-card"><svg class="icon"><use href="#i-scale"></use></svg><span>أقل كتلة</span></div>
+      <div class="empty-card"><svg class="icon"><use href="#i-wind"></use></svg><span>أقل فرق ضغط</span></div>`;
+    state.summaryRendered = false;
+    return;
+  }
+
+  state.summaryRendered = true;
+  const best = extremes.best;
+  const worst = extremes.worst;
+  const minMass = extremes.minMass;
+  const minDP = extremes.minDP;
+  const totalFins = state.constants ? formatGrouped(state.constants.N) : '—';
+
+  grid.innerHTML = `
+    <article class="opt-card best">
+      <div class="opt-top">
+        <div class="opt-icon"><svg class="icon"><use href="#i-target"></use></svg></div>
+        <div class="opt-titles">
+          <span class="opt-kicker">Best case · أفضل حالة</span>
+          <h3>أقل مقاومة حرارية R_th</h3>
+        </div>
+        <span class="opt-tag">R_th ↓</span>
+      </div>
+      <div class="opt-primary"><strong>${formatNumber(best.Rth_K_W, 4)}</strong><span>K/W</span></div>
+      <div class="opt-caption">تبديد كلي ${formatNumber(best.q_W, 2)} W عبر ${totalFins} زعانف</div>
+      ${geometryChips(best)}
+      ${summaryMetrics(best)}
+    </article>
+
+    <article class="opt-card worst">
+      <div class="opt-top">
+        <div class="opt-icon"><svg class="icon"><use href="#i-alert"></use></svg></div>
+        <div class="opt-titles">
+          <span class="opt-kicker">Worst case · أسوأ حالة</span>
+          <h3>أعلى مقاومة حرارية R_th</h3>
+        </div>
+        <span class="opt-tag">R_th ↑</span>
+      </div>
+      <div class="opt-primary"><strong>${formatNumber(worst.Rth_K_W, 4)}</strong><span>K/W</span></div>
+      <div class="opt-caption">تبديد كلي ${formatNumber(worst.q_W, 2)} W — أقل كفاءة حرارية</div>
+      ${geometryChips(worst)}
+      ${summaryMetrics(worst)}
+    </article>
+
+    <article class="opt-card mini">
+      <div class="opt-top">
+        <div class="opt-icon"><svg class="icon"><use href="#i-scale"></use></svg></div>
+        <div class="opt-titles">
+          <span class="opt-kicker">Lightest · أقل كتلة</span>
+          <h3>الكتلة الدنيا m</h3>
+        </div>
+      </div>
+      <div class="mini-primary">${formatNumber(minMass.mass_kg, 4)}<span>kg</span></div>
+      <div class="mini-geom"><span>H <b>${formatNumber(minMass.H_mm, 2)}</b></span><span>t₁ <b>${formatNumber(minMass.t1_mm, 2)}</b></span><span>t₂ <b>${formatNumber(minMass.t2_mm, 2)}</b></span></div>
+      <div class="mini-foot"><span>R_th <b>${formatNumber(minMass.Rth_K_W, 4)} K/W</b></span><span>ΔP <b>${formatNumber(minMass.DP_Pa, 1)} Pa</b></span></div>
+    </article>
+
+    <article class="opt-card mini">
+      <div class="opt-top">
+        <div class="opt-icon"><svg class="icon"><use href="#i-wind"></use></svg></div>
+        <div class="opt-titles">
+          <span class="opt-kicker">Lowest ΔP · أقل ضغط</span>
+          <h3>أقل فرق ضغط ΔP</h3>
+        </div>
+      </div>
+      <div class="mini-primary">${formatNumber(minDP.DP_Pa, 2)}<span>Pa</span></div>
+      <div class="mini-geom"><span>H <b>${formatNumber(minDP.H_mm, 2)}</b></span><span>t₁ <b>${formatNumber(minDP.t1_mm, 2)}</b></span><span>t₂ <b>${formatNumber(minDP.t2_mm, 2)}</b></span></div>
+      <div class="mini-foot"><span>R_th <b>${formatNumber(minDP.Rth_K_W, 4)} K/W</b></span><span>m <b>${formatNumber(minDP.mass_kg, 4)} kg</b></span></div>
+    </article>`;
+}
+
+/* ----------------------------------------------------------------------------
+   Source / export button state
+   ---------------------------------------------------------------------------- */
+
+function updateSourceUI() {
+  const badge = byId('dataSourceBadge');
+  const notice = byId('vizNotice');
+  const noticeText = byId('vizNoticeText');
+  const exitBtn = byId('exitImportBtn');
+
+  if (badge) {
+    badge.classList.toggle('imported', state.source === 'imported');
+    badge.innerHTML = `<span class="dot"></span> ${state.source === 'imported' ? 'بيانات مستوردة' : 'شبكة مولّدة'}`;
+  }
+  if (state.source === 'imported') {
+    if (notice) notice.classList.remove('hidden');
+    if (exitBtn) exitBtn.classList.remove('hidden');
+    if (noticeText) {
+      noticeText.innerHTML = `وضع الاستيراد نشط — <strong>${escapeHtml(state.importedName || 'ملف محلي')}</strong> · ${formatGrouped(state.importedRows ? state.importedRows.length : 0)} صف. القيم مفترضة بالمليمتر.`;
+    }
+  } else {
+    if (notice) notice.classList.add('hidden');
+    if (exitBtn) exitBtn.classList.add('hidden');
+  }
+}
+
+function updateExportButtons() {
+  const xlsxAvailable = typeof XLSX !== 'undefined';
+  const disabled = !xlsxAvailable || state.stale || state.data.length === 0;
+  ['exportTopBtn', 'exportTableBtn'].forEach(id => {
+    const el = byId(id);
+    if (el) {
+      el.disabled = disabled;
+      el.title = !xlsxAvailable
+        ? 'تعذر تحميل مكتبة SheetJS من الشبكة'
+        : state.stale
+          ? 'صحّح المدخلات قبل التصدير'
+          : 'تصدير دفتر Excel كامل';
+    }
+  });
+  const importBtn = byId('importBtn');
+  if (importBtn) {
+    importBtn.disabled = !xlsxAvailable;
+    importBtn.title = xlsxAvailable ? 'استيراد ملف Excel أو CSV يحتوي أعمدة H, t1, t2' : 'تعذر تحميل مكتبة SheetJS من الشبكة';
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Data table
+   ---------------------------------------------------------------------------- */
+
+function getFilteredSortedRows() {
+  const search = state.table.search.trim().toLowerCase();
+  let rows = state.data;
+
+  if (search) {
+    rows = rows.filter(row => {
+      const haystack = [
+        row.H_mm, row.t1_mm, row.t2_mm, row.Tavg_C, row.Ttip_C,
+        row.Rth_K_W, row.DP_Pa, row.mass_kg, row.eta, row.Re
+      ].map(value => isFiniteNumber(value) ? String(value) : '').join(' ');
+      return haystack.toLowerCase().includes(search);
+    });
+  }
+
+  const key = state.table.sortKey;
+  const direction = state.table.sortDir === 'desc' ? -1 : 1;
+  rows = [...rows].sort((a, b) => {
+    const av = a[key];
+    const bv = b[key];
+    if (!isFiniteNumber(av) && !isFiniteNumber(bv)) return 0;
+    if (!isFiniteNumber(av)) return 1;
+    if (!isFiniteNumber(bv)) return -1;
+    return (av - bv) * direction;
+  });
+  return rows;
+}
+
+function renderTableHead() {
+  const head = byId('tableHead');
+  if (!head) return;
+  head.innerHTML = TABLE_COLUMNS.map(column => {
+    const sorted = state.table.sortKey === column.key;
+    const arrow = !sorted ? '↕' : (state.table.sortDir === 'asc' ? '↑' : '↓');
+    return `<th class="${sorted ? 'sorted' : ''}" scope="col">
+      <button type="button" data-sort-key="${column.key}" aria-label="ترتيب حسب ${escapeHtml(column.label)}">
+        <span>${column.label}</span><span class="sort-arrow">${arrow}</span>
+      </button>
+    </th>`;
+  }).join('');
+}
+
+function renderTable() {
+  renderTableHead();
+  const body = byId('tableBody');
+  if (!body) return;
+
+  const allFiltered = getFilteredSortedRows();
+  const total = allFiltered.length;
+  const pageSize = state.table.pageSize === 'all' ? total || 1 : Number(state.table.pageSize);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  state.table.page = clamp(state.table.page, 1, totalPages);
+  const start = (state.table.page - 1) * pageSize;
+  const pageRows = state.table.pageSize === 'all' ? allFiltered : allFiltered.slice(start, start + pageSize);
+
+  const best = state.extremes ? state.extremes.best : null;
+  const worst = state.extremes ? state.extremes.worst : null;
+
+  if (!pageRows.length) {
+    body.innerHTML = `<tr class="empty-table"><td colspan="${TABLE_COLUMNS.length}">لا توجد نتائج مطابقة. جرّب عبارة بحث أخرى أو عدّل نطاقات الشبكة.</td></tr>`;
+  } else {
+    body.innerHTML = pageRows.map(row => {
+      const isBest = row === best;
+      const isWorst = row === worst;
+      const rowClass = isBest ? 'is-best' : (isWorst ? 'is-worst' : '');
+      const mark = isBest
+        ? '<svg class="icon"><use href="#i-star"></use></svg>'
+        : (isWorst ? '<svg class="icon"><use href="#i-alert"></use></svg>' : '');
+      return `<tr class="${rowClass}">
+        ${TABLE_COLUMNS.map(column => {
+          if (column.key === 'id') {
+            const markClass = isBest ? 'best' : (isWorst ? 'worst' : '');
+            return `<td class="idx"><span class="row-mark ${markClass}">${mark}${row.id}</span></td>`;
+          }
+          const value = row[column.key];
+          const digits = column.digits;
+          return `<td class="${column.className || ''}">${formatNumber(value, digits)}</td>`;
+        }).join('')}
+      </tr>`;
+    }).join('');
+  }
+
+  const countEl = byId('tableCount');
+  if (countEl) {
+    if (!state.data.length) {
+      countEl.textContent = 'لا توجد بيانات بعد';
+    } else if (state.table.search) {
+      countEl.innerHTML = `<strong>${formatGrouped(total)}</strong> نتيجة مطابقة من أصل ${formatGrouped(state.data.length)} توليفة`;
+    } else {
+      countEl.innerHTML = `<strong>${formatGrouped(state.data.length)}</strong> توليفة محسوبة — الأفضل والأسوأ مظلّلان`;
+    }
+  }
+  const pageInfo = byId('pageInfo');
+  if (pageInfo) {
+    if (!total) pageInfo.textContent = '—';
+    else if (state.table.pageSize === 'all') pageInfo.textContent = `عرض جميع ${formatGrouped(total)} صف`;
+    else pageInfo.textContent = `عرض ${formatGrouped(start + 1)}–${formatGrouped(Math.min(start + pageSize, total))} من ${formatGrouped(total)}`;
+  }
+  const pageCurrent = byId('pageCurrent');
+  if (pageCurrent) pageCurrent.textContent = `${state.table.page} / ${totalPages}`;
+  const prev = byId('prevPage');
+  const next = byId('nextPage');
+  if (prev) prev.disabled = state.table.page <= 1;
+  if (next) next.disabled = state.table.page >= totalPages;
+}
+/* ============================================================================
+   3D VISUALIZATION — Plotly traces, slicing and palette
+   ============================================================================ */
+
+const COLORSCALES = {
+  Rth: [[0, '#22d3ee'], [0.36, '#34d399'], [0.65, '#fbbf24'], [1, '#fb7185']],
+  DP: [[0, '#34d399'], [0.34, '#22d3ee'], [0.68, '#a78bfa'], [1, '#fb7185']],
+  mass: [[0, '#2dd4bf'], [0.48, '#38bdf8'], [1, '#c084fc']],
+  Tavg: [[0, '#60a5fa'], [0.48, '#fbbf24'], [1, '#fb7185']],
+  Ttip: [[0, '#38bdf8'], [0.5, '#f59e0b'], [1, '#f43f5e']],
+  eta: [[0, '#fb7185'], [0.48, '#fbbf24'], [1, '#2dd4bf']],
+  q: [[0, '#64748b'], [0.55, '#38bdf8'], [1, '#2dd4bf']],
+  Re: [[0, '#818cf8'], [0.5, '#22d3ee'], [1, '#fbbf24']],
+  h: [[0, '#38bdf8'], [1, '#2dd4bf']],
+  t1: [[0, '#818cf8'], [1, '#f59e0b']]
+};
+
+const PLOT_CONFIG = {
+  responsive: true,
+  displaylogo: false,
+  modeBarButtonsToRemove: ['sendDataToCloud', 'hoverClosestCartesian', 'hoverCompareCartesian', 'toggleSpikelines', 'select2d', 'lasso2d'],
+  toImageButtonOptions: { format: 'png', filename: 'heat-sink-fins-3d', width: 2400, height: 1600, scale: 1 }
+};
+
+const DEFAULT_CAMERA = {
+  eye: { x: 1.45, y: -1.65, z: 0.82 },
+  center: { x: 0, y: 0, z: -0.05 },
+  up: { x: 0, y: 0, z: 1 }
+};
+
+function axisOptionLabel(key) {
+  const axis = AXIS_VARS[key];
+  const unit = axis.unit && axis.unit !== '—' ? ` (${axis.unit})` : '';
+  return `${axis.label} — ${axis.name}${unit}`;
+}
+
+function populateAxisSelects() {
+  const ids = {
+    x: 'xAxisSelect',
+    y: 'yAxisSelect',
+    z: 'zAxisSelect',
+    color: 'colorAxisSelect'
+  };
+  for (const [axis, id] of Object.entries(ids)) {
+    const select = byId(id);
+    if (!select) continue;
+    select.innerHTML = AXIS_ORDER.map(key => `<option value="${key}">${escapeHtml(axisOptionLabel(key))}</option>`).join('');
+    select.value = state.plot[axis];
+  }
+  syncAxisOptions();
+}
+
+function syncAxisOptions() {
+  const xyz = ['x', 'y', 'z'];
+  const selected = new Set();
+
+  // Repair duplicate or invalid X/Y/Z mappings defensively. The first axis in
+  // the x → y → z order keeps its variable and later conflicts move to the
+  // first still-unused variable.
+  for (const axis of xyz) {
+    let key = state.plot[axis];
+    if (!AXIS_VARS[key] || selected.has(key)) {
+      key = AXIS_ORDER.find(candidate => !selected.has(candidate)) || AXIS_ORDER[0];
+      state.plot[axis] = key;
+    }
+    selected.add(key);
+  }
+
+  for (const axis of xyz) {
+    const select = byId(`${axis}AxisSelect`);
+    if (!select) continue;
+    select.value = state.plot[axis];
+    for (const option of select.options) {
+      option.disabled = option.value !== state.plot[axis] && selected.has(option.value);
+    }
+  }
+  const colorSelect = byId('colorAxisSelect');
+  if (colorSelect) colorSelect.value = state.plot.color;
+
+  syncPlotTypeAvailability(false);
+}
+
+function isSurfaceAvailable() {
+  const geometryAxes = ['h', 't1'];
+  return geometryAxes.includes(state.plot.x)
+    && geometryAxes.includes(state.plot.y)
+    && state.plot.x !== state.plot.y
+    && !state.plot.allSlices
+    && state.data.length > 0;
+}
+
+function syncPlotTypeAvailability(notify = false) {
+  const select = byId('plotTypeSelect');
+  if (!select) return;
+  const surfaceOption = select.querySelector('option[value="surface"]');
+  const available = isSurfaceAvailable();
+  if (surfaceOption) {
+    surfaceOption.disabled = !available;
+    surfaceOption.title = available
+      ? 'سطح مستمر مبني على H و t₁ في شريحة t₂ واحدة'
+      : 'اختر X وY من H وt₁، وأوقف عرض كل الشرائح، لتفعيل السطح';
+  }
+  if (!available && state.plot.type === 'surface') {
+    state.plot.type = 'scatter';
+    if (notify && !state.plotTypeFallbackShown) {
+      state.plotTypeFallbackShown = true;
+      toast('تم التبديل إلى النقاط: السطح متاح فقط عندما يكون X وY من H وt₁ مع شريحة t₂ واحدة.', 'warn');
+      setTimeout(() => { state.plotTypeFallbackShown = false; }, 6500);
+    }
+  }
+  select.value = state.plot.type;
+}
+
+function setPlotType(type) {
+  if (type === 'surface' && !isSurfaceAvailable()) {
+    toast('السطح ثلاثي الأبعاد يحتاج المحورين X وY من H وt₁، مع إيقاف عرض كل شرائح t₂.', 'warn');
+    return;
+  }
+  state.plot.type = type;
+  syncPlotTypeAvailability(false);
+  renderPlot();
+}
+
+function setAxisSelection(axis, value) {
+  if (!AXIS_VARS[value]) return;
+  if (axis !== 'color' && ['x', 'y', 'z'].includes(axis)) {
+    const others = ['x', 'y', 'z'].filter(item => item !== axis);
+    if (others.some(item => state.plot[item] === value)) {
+      toast('لا يمكن استخدام المتغير نفسه على أكثر من محور من X وY وZ.', 'warn');
+      syncAxisOptions();
+      return;
+    }
+  }
+  state.plot[axis] = value;
+  syncAxisOptions();
+  syncPlotTypeAvailability(true);
+  renderPlot();
+}
+
+function getT2Values() {
+  return uniqueSorted(state.data.map(row => row.t2_mm));
+}
+
+function getFilteredRows() {
+  if (state.plot.allSlices) return state.data;
+  if (!isFiniteNumber(state.plot.sliceValue)) return state.data;
+  return state.data.filter(row => Math.abs(row.t2_mm - state.plot.sliceValue) < 1e-7);
+}
+
+function refreshSliceControls() {
+  const t2Values = getT2Values();
+  const allToggle = byId('allSlicesToggle');
+  const slider = byId('sliceSlider');
+  const valueEl = byId('sliceValue');
+  const subEl = byId('sliceSub');
+  const minEl = byId('sliceMin');
+  const maxEl = byId('sliceMax');
+
+  if (allToggle) allToggle.checked = state.plot.allSlices;
+
+  if (!t2Values.length) {
+    if (slider) {
+      slider.min = '0';
+      slider.max = '0';
+      slider.value = '0';
+      slider.disabled = true;
+    }
+    if (valueEl) valueEl.textContent = '—';
+    if (subEl) subEl.textContent = 'لا توجد قيم لـ t₂';
+    if (minEl) minEl.textContent = '—';
+    if (maxEl) maxEl.textContent = '—';
+    syncPlotTypeAvailability(false);
+    return;
+  }
+
+  if (minEl) minEl.textContent = `${formatNumber(t2Values[0], 2)} mm`;
+  if (maxEl) maxEl.textContent = `${formatNumber(t2Values[t2Values.length - 1], 2)} mm`;
+
+  if (state.plot.allSlices) {
+    if (slider) {
+      slider.disabled = true;
+      slider.min = '0';
+      slider.max = String(Math.max(0, t2Values.length - 1));
+      slider.value = String(findNearestIndex(t2Values, state.plot.sliceValue));
+    }
+    if (valueEl) valueEl.textContent = 'كل الشرائح';
+    if (subEl) {
+      subEl.textContent = `عرض ${formatGrouped(state.data.length)} نقطة عبر ${formatGrouped(t2Values.length)} قيم لـ t₂`;
+    }
+    syncPlotTypeAvailability(false);
+    return;
+  }
+
+  const index = findNearestIndex(t2Values, state.plot.sliceValue);
+  state.plot.sliceValue = t2Values[index];
+  if (slider) {
+    slider.disabled = false;
+    slider.min = '0';
+    slider.max = String(Math.max(0, t2Values.length - 1));
+    slider.value = String(index);
+  }
+  if (valueEl) valueEl.textContent = `t₂ = ${formatNumber(state.plot.sliceValue, 2)} mm`;
+  if (subEl) {
+    const count = state.data.filter(row => Math.abs(row.t2_mm - state.plot.sliceValue) < 1e-7).length;
+    subEl.textContent = `شريحة ${index + 1} من ${t2Values.length} · ${formatGrouped(count)} نقطة`;
+  }
+  syncPlotTypeAvailability(false);
+}
+
+function toggleAllSlices(checked) {
+  state.plot.allSlices = checked;
+  if (!checked && !isFiniteNumber(state.plot.sliceValue)) {
+    const values = getT2Values();
+    if (values.length) state.plot.sliceValue = values[Math.floor(values.length / 2)];
+  }
+  refreshSliceControls();
+  renderPlot();
+}
+
+function handleSliceSlider(value) {
+  if (state.plot.allSlices) return;
+  const values = getT2Values();
+  const index = clamp(Math.round(Number(value)), 0, Math.max(0, values.length - 1));
+  if (!values.length) return;
+  state.plot.sliceValue = values[index];
+  refreshSliceControls();
+  renderPlot();
+}
+
+function getPlotPalette() {
+  const styles = getComputedStyle(document.documentElement);
+  const css = name => styles.getPropertyValue(name).trim();
+  return {
+    text: css('--text'),
+    strong: css('--text-strong'),
+    muted: css('--muted'),
+    faint: css('--faint'),
+    border: css('--border'),
+    panel: css('--panel-solid'),
+    plotBg: css('--plot-bg'),
+    accent: css('--accent'),
+    accent2: css('--accent-2'),
+    amber: css('--amber'),
+    rose: css('--rose'),
+    green: css('--green'),
+    purple: css('--purple')
+  };
+}
+
+function colorScaleFor(key) {
+  return COLORSCALES[key] || COLORSCALES.Rth;
+}
+
+function rowCustomData(row) {
+  return [
+    row.H_mm, row.t1_mm, row.t2_mm,
+    row.Tavg_C, row.Ttip_C, row.Rth_K_W,
+    row.DP_Pa, row.mass_kg, row.eta, row.Re, row.q_W
+  ];
+}
+
+function hoverTemplate() {
+  return [
+    '<b>H = %{customdata[0]:.2f} mm</b>',
+    't₁ = %{customdata[1]:.2f} mm · t₂ = %{customdata[2]:.2f} mm',
+    'T̄ = %{customdata[3]:.2f} °C · T_tip = %{customdata[4]:.2f} °C',
+    'R_th = %{customdata[5]:.4f} K/W',
+    'ΔP = %{customdata[6]:.2f} Pa · m = %{customdata[7]:.4f} kg',
+    'η = %{customdata[8]:.3f} · Re = %{customdata[9]:.0f}<extra></extra>'
+  ].join('<br>');
+}
+
+function getColorBarTitle(key) {
+  const axis = AXIS_VARS[key];
+  return axis.unit && axis.unit !== '—' ? `${axis.label} (${axis.unit})` : axis.label;
+}
+
+function buildMarkerTrace(rows, palette) {
+  const colorAxis = AXIS_VARS[state.plot.color];
+  const zAxis = AXIS_VARS[state.plot.z];
+  const markerSize = rows.length > 1800 ? 2.7 : rows.length > 600 ? 3.3 : rows.length > 220 ? 3.9 : 4.6;
+  return {
+    type: 'scatter3d',
+    mode: 'markers',
+    name: 'التوليفات',
+    x: rows.map(row => AXIS_VARS[state.plot.x].get(row)),
+    y: rows.map(row => AXIS_VARS[state.plot.y].get(row)),
+    z: rows.map(row => zAxis.get(row)),
+    customdata: rows.map(rowCustomData),
+    hovertemplate: hoverTemplate(),
+    showlegend: false,
+    marker: {
+      size: markerSize,
+      opacity: 0.86,
+      color: rows.map(row => colorAxis.get(row)),
+      colorscale: colorScaleFor(state.plot.color),
+      cmin: Math.min(...rows.map(row => colorAxis.get(row))),
+      cmax: Math.max(...rows.map(row => colorAxis.get(row))),
+      colorbar: {
+        title: { text: getColorBarTitle(state.plot.color), side: 'top', font: { size: 9.5, color: palette.muted } },
+        thickness: 11,
+        len: 0.68,
+        outlinewidth: 0,
+        tickfont: { size: 8.5, color: palette.muted },
+        ticks: 'outside',
+        ticklen: 3,
+        tickcolor: palette.border
+      },
+      line: { width: 0 }
+    }
+  };
+}
+
+function buildExtremeTraces(rows, palette) {
+  if (!state.extremes || !rows.length) return [];
+  const traces = [];
+  const candidates = [
+    { row: state.extremes.best, name: 'الأفضل R_th', color: palette.accent, symbol: 'diamond', size: 12 },
+    { row: state.extremes.worst, name: 'الأسوأ R_th', color: palette.rose, symbol: 'x', size: 12 }
+  ];
+  for (const candidate of candidates) {
+    if (!candidate.row || !rows.includes(candidate.row)) continue;
+    traces.push({
+      type: 'scatter3d',
+      mode: 'markers',
+      name: candidate.name,
+      x: [AXIS_VARS[state.plot.x].get(candidate.row)],
+      y: [AXIS_VARS[state.plot.y].get(candidate.row)],
+      z: [AXIS_VARS[state.plot.z].get(candidate.row)],
+      customdata: [rowCustomData(candidate.row)],
+      hovertemplate: hoverTemplate(),
+      marker: {
+        size: candidate.size,
+        symbol: candidate.symbol,
+        color: candidate.color,
+        opacity: 1,
+        line: { color: palette.panel, width: 2 }
+      },
+      showlegend: true
+    });
+  }
+  return traces;
+}
+
+/**
+ * Build a regular surface grid from the currently sliced dataset. Missing cells
+ * are represented by nulls; Plotly will leave those regions open.
+ */
+function buildSurfaceTrace(rows, palette) {
+  if (!isSurfaceAvailable() || !rows.length) return null;
+  const xAxis = AXIS_VARS[state.plot.x];
+  const yAxis = AXIS_VARS[state.plot.y];
+  const zAxis = AXIS_VARS[state.plot.z];
+  const colorAxis = AXIS_VARS[state.plot.color];
+
+  const xValues = uniqueSorted(rows.map(row => xAxis.get(row)));
+  const yValues = uniqueSorted(rows.map(row => yAxis.get(row)));
+  if (xValues.length < 2 || yValues.length < 2) return null;
+
+  const xMap = new Map(xValues.map((value, index) => [value.toFixed(8), index]));
+  const yMap = new Map(yValues.map((value, index) => [value.toFixed(8), index]));
+
+  const zSums = yValues.map(() => xValues.map(() => 0));
+  const cSums = yValues.map(() => xValues.map(() => 0));
+  const counts = yValues.map(() => xValues.map(() => 0));
+
+  for (const row of rows) {
+    const xKey = xAxis.get(row).toFixed(8);
+    const yKey = yAxis.get(row).toFixed(8);
+    const xi = xMap.get(xKey);
+    const yi = yMap.get(yKey);
+    if (xi === undefined || yi === undefined) continue;
+    zSums[yi][xi] += zAxis.get(row);
+    cSums[yi][xi] += colorAxis.get(row);
+    counts[yi][xi] += 1;
+  }
+
+  const zGrid = yValues.map((_, yi) => xValues.map((_, xi) => (
+    counts[yi][xi] ? zSums[yi][xi] / counts[yi][xi] : null
+  )));
+  const colorGrid = yValues.map((_, yi) => xValues.map((_, xi) => (
+    counts[yi][xi] ? cSums[yi][xi] / counts[yi][xi] : null
+  )));
+
+  const colorValues = colorGrid.flat().filter(isFiniteNumber);
+  const cmin = Math.min(...colorValues);
+  const cmax = Math.max(...colorValues);
+
+  return {
+    type: 'surface',
+    name: 'سطح النتائج',
+    x: xValues,
+    y: yValues,
+    z: zGrid,
+    surfacecolor: colorGrid,
+    cmin,
+    cmax,
+    colorscale: colorScaleFor(state.plot.color),
+    showscale: true,
+    colorbar: {
+      title: { text: getColorBarTitle(state.plot.color), side: 'top', font: { size: 9.5, color: palette.muted } },
+      thickness: 11,
+      len: 0.7,
+      outlinewidth: 0,
+      tickfont: { size: 8.5, color: palette.muted },
+      ticks: 'outside',
+      ticklen: 3,
+      tickcolor: palette.border
+    },
+    opacity: 1,
+    lighting: { ambient: 0.68, diffuse: 0.92, specular: 0.12, roughness: 0.72, fresnel: 0.08 },
+    contours: {
+      z: {
+        show: true,
+        usecolormap: true,
+        highlightcolor: 'rgba(255,255,255,0.3)',
+        width: 1
+      }
+    },
+    hovertemplate: `${xAxis.axisTitle} = %{x:.2f}<br>${yAxis.axisTitle} = %{y:.2f}<br>${zAxis.axisTitle} = %{z:.4f}<extra></extra>`,
+    showlegend: false
+  };
+}
+
+function buildPlotLayout(palette, isInitial) {
+  const sceneAxis = (title, decimals) => ({
+    title: { text: title, font: { size: 10.5, color: palette.muted } },
+    tickfont: { size: 8.5, color: palette.faint },
+    gridcolor: palette.border,
+    zerolinecolor: palette.border,
+    showbackground: true,
+    backgroundcolor: 'rgba(0,0,0,0)',
+    showspikes: false,
+    tickformat: decimals === 0 ? ',.0f' : `.${Math.min(decimals, 4)}f`
+  });
+
+  const layout = {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    margin: { l: 0, r: 0, t: 26, b: 0 },
+    font: { family: '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif', size: 10, color: palette.muted },
+    hoverlabel: {
+      bgcolor: palette.panel,
+      bordercolor: palette.accent,
+      font: { family: '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif', size: 10.5, color: palette.text },
+      align: 'right'
+    },
+    legend: {
+      orientation: 'h',
+      x: 0,
+      y: 1.04,
+      xanchor: 'right',
+      yanchor: 'bottom',
+      font: { size: 9, color: palette.muted },
+      bgcolor: 'rgba(0,0,0,0)',
+      itemclick: false,
+      itemdoubleclick: false
+    },
+    uirevision: 'heat-sink-fins-v1',
+    scene: {
+      bgcolor: 'rgba(0,0,0,0)',
+      xaxis: sceneAxis(AXIS_VARS[state.plot.x].axisTitle, AXIS_VARS[state.plot.x].decimals),
+      yaxis: sceneAxis(AXIS_VARS[state.plot.y].axisTitle, AXIS_VARS[state.plot.y].decimals),
+      zaxis: sceneAxis(AXIS_VARS[state.plot.z].axisTitle, AXIS_VARS[state.plot.z].decimals),
+      aspectmode: 'cube',
+      dragmode: 'orbit'
+    }
+  };
+
+  if (isInitial) layout.scene.camera = DEFAULT_CAMERA;
+  return layout;
+}
+
+function updatePointCount(filteredRows) {
+  const el = byId('pointCount');
+  if (!el) return;
+  if (!state.data.length) {
+    el.textContent = '—';
+    return;
+  }
+  if (state.plot.allSlices) {
+    el.textContent = `${formatGrouped(state.data.length)} نقطة`;
+  } else {
+    el.textContent = `${formatGrouped(filteredRows.length)} / ${formatGrouped(state.data.length)} نقطة`;
+  }
+}
+
+function showPlotEmpty(message, detail) {
+  const empty = byId('plotEmpty');
+  const plot = byId('plot');
+  if (empty) {
+    empty.classList.remove('hidden');
+    empty.innerHTML = `<svg class="icon"><use href="#i-cube"></use></svg><strong>${escapeHtml(message)}</strong><span>${escapeHtml(detail || '')}</span>`;
+  }
+  if (plot) plot.style.visibility = 'hidden';
+}
+
+function hidePlotEmpty() {
+  setHidden('plotEmpty', true);
+  const plot = byId('plot');
+  if (plot) plot.style.visibility = 'visible';
+}
+
+function renderPlot() {
+  const plotEl = byId('plot');
+  if (!plotEl) return;
+
+  if (typeof Plotly === 'undefined') {
+    showPlotEmpty('تعذر تحميل Plotly.js', 'تحقق من اتصال الإنترنت أو أعد تحميل الصفحة لتحميل مكتبة الرسم من CDN.');
+    updatePointCount([]);
+    return;
+  }
+
+  syncPlotTypeAvailability(false);
+  const filteredRows = getFilteredRows();
+  updatePointCount(filteredRows);
+
+  if (!filteredRows.length) {
+    if (state.plotReady) {
+      Plotly.purge(plotEl);
+      state.plotReady = false;
+    }
+    showPlotEmpty('لا توجد نقاط في الشريحة الحالية', 'غيّر شريحة t₂ أو فعّل عرض جميع الشرائح.');
+    return;
+  }
+
+  const palette = getPlotPalette();
+  const surfaceTrace = state.plot.type === 'surface' ? buildSurfaceTrace(filteredRows, palette) : null;
+  if (state.plot.type === 'surface' && !surfaceTrace) {
+    state.plot.type = 'scatter';
+    syncPlotTypeAvailability(false);
+    toast('لرسم السطح نحتاج قيمتين مختلفتين على الأقل لكل من H وt₁ داخل الشريحة.', 'warn');
+  }
+
+  let traces;
+  if (state.plot.type === 'surface' && surfaceTrace) {
+    traces = [surfaceTrace, ...buildExtremeTraces(filteredRows, palette)];
+  } else {
+    traces = [buildMarkerTrace(filteredRows, palette), ...buildExtremeTraces(filteredRows, palette)];
+  }
+
+  const isInitial = !state.plotReady;
+  const layout = buildPlotLayout(palette, isInitial);
+  hidePlotEmpty();
+
+  const renderPromise = isInitial
+    ? Plotly.newPlot(plotEl, traces, layout, PLOT_CONFIG)
+    : Plotly.react(plotEl, traces, layout, PLOT_CONFIG);
+
+  state.plotReady = true;
+  state.plotRendered = true;
+  if (renderPromise && typeof renderPromise.catch === 'function') {
+    renderPromise.catch(error => {
+      console.error('Plotly render error:', error);
+      showPlotEmpty('تعذر عرض الرسم', 'جرّب تقليل عدد النقاط أو إعادة تحميل الصفحة.');
+    });
+  }
+}
+
+function resetPlotView() {
+  if (!state.plotReady || typeof Plotly === 'undefined') {
+    toast('لا يوجد رسم لإعادة ضبطه بعد.', 'warn');
+    return;
+  }
+  Plotly.relayout(byId('plot'), { 'scene.camera': DEFAULT_CAMERA });
+  toast('تمت إعادة ضبط زاوية الكاميرا.');
+}
+
+function downloadPlotPng() {
+  if (!state.plotReady || !state.data.length || typeof Plotly === 'undefined') {
+    toast('لا يوجد رسم جاهز للتنزيل.', 'warn');
+    return;
+  }
+  const button = byId('downloadPngBtn');
+  if (button) button.disabled = true;
+  toast('جارٍ إنشاء صورة PNG عالية الدقة…');
+  try {
+    const result = Plotly.downloadImage(byId('plot'), {
+      format: 'png',
+      filename: `heat-sink-fins-${new Date().toISOString().slice(0, 10)}`,
+      width: 2400,
+      height: 1600,
+      scale: 1
+    });
+    if (result && typeof result.then === 'function') {
+      result.then(() => toast('تم تنزيل الرسم بدقة 2400×1600 بكسل.')).catch(error => {
+        console.error(error);
+        toast('تعذر تنزيل الصورة. جرّب متصفحاً آخر.', 'error');
+      }).finally(() => { if (button) button.disabled = false; });
+    } else {
+      if (button) button.disabled = false;
+    }
+  } catch (error) {
+    console.error(error);
+    if (button) button.disabled = false;
+    toast('تعذر تنزيل الصورة. جرّب متصفحاً آخر.', 'error');
+  }
+}
+/* ============================================================================
+   EXCEL INTEGRATION — SheetJS import and formatted multi-sheet export
+   ============================================================================ */
+
+const IMPORT_HEADER_ALIASES = {
+  h: [
+    'h', 'height', 'finheight', 'hmm', 'hm', 'ارتفاع', 'الارتفاع',
+    'ارتفاعالزعنفة', 'ارتفاعزعنفه'
+  ],
+  t1: [
+    't1', 'rootthickness', 'basethickness', 'thicknessroot', 'thicknessbase',
+    't1mm', 't1m', 'سماكةالقاعدة', 'سماكهالقاعده', 'سمكالقاعدة', 'سمكالقاعده',
+    'سماكةالجذر', 'سماكهالجذر', 'سمكالجذر', 'سمكالجذر'
+  ],
+  t2: [
+    't2', 'tipthickness', 'thicknesstip', 't2mm', 't2m',
+    'سماكةالقمة', 'سماكهالقمه', 'سمكالقمة', 'سمكالقمه',
+    'سماكةالطرف', 'سماكهالطرف', 'سمكالقمةالزعنفة'
+  ]
+};
+
+function normalizeHeaderText(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .toLowerCase()
+    .replace(/[٠-٩]/g, ch => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))
+    .replace(/[۰-۹]/g, ch => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)))
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[₀-₉]/g, ch => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(ch)))
+    .replace(/[\u064B-\u065F]/g, '')
+    .replace(/[()\[\]{}_\-\s./\\·°:]/g, '')
+    .trim();
+}
+
+function detectImportColumn(header) {
+  const normalized = normalizeHeaderText(header);
+  if (!normalized) return null;
+
+  for (const [key, aliases] of Object.entries(IMPORT_HEADER_ALIASES)) {
+    if (aliases.includes(normalized)) return key;
+  }
+
+  // Accept common unit suffixes such as "H (mm)" and "t1_mm".
+  if (/^(h|height|finheight)(mm|cm|m)$/.test(normalized)) return 'h';
+  if (/^(t1|rootthickness|basethickness|thicknessroot|thicknessbase)(mm|cm|m)$/.test(normalized)) return 't1';
+  if (/^(t2|tipthickness|thicknesstip)(mm|cm|m)$/.test(normalized)) return 't2';
+
+  // Arabic headers with additional descriptive words.
+  if (normalized.includes('ارتفاع')) return 'h';
+  if (normalized.includes('قاعده') || normalized.includes('جذر')) return 't1';
+  if (normalized.includes('قمه') || normalized.includes('طرف')) return 't2';
+  return null;
+}
+
+function detectHeaderLengthScale(header) {
+  const text = String(header || '').toLowerCase();
+  if (/cm|سم/.test(text)) return 10;
+  if (/mm|مم|مليمتر/.test(text)) return 1;
+  if (/(^|[^a-z])m([^a-z]|$)|متر|\(m\)/.test(text)) return 1000;
+  return 1; // assume millimetres when no unit is present
+}
+
+function detectColumnsFromHeader(row) {
+  const columns = {};
+  row.forEach((cell, index) => {
+    const key = detectImportColumn(cell);
+    if (key && columns[key] === undefined) {
+      columns[key] = { index, scale: detectHeaderLengthScale(cell) };
+    }
+  });
+  return columns;
+}
+
+function hasAllGeometryColumns(columns) {
+  return Boolean(columns && columns.h && columns.t1 && columns.t2);
+}
+
+async function importSpreadsheet(file) {
+  if (!file) return;
+  if (typeof XLSX === 'undefined') {
+    toast('تعذر تحميل SheetJS. تحقق من الاتصال بالإنترنت.', 'error');
+    return;
+  }
+
+  const importBtn = byId('importBtn');
+  if (importBtn) importBtn.disabled = true;
+  try {
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+    if (!workbook.SheetNames.length) throw new Error('الملف لا يحتوي على أي ورقة عمل.');
+
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: null, blankrows: false });
+    if (!rows.length) throw new Error('ورقة العمل فارغة.');
+
+    let columns = null;
+    let dataStart = 0;
+
+    // Find a header row among the first five rows. This keeps the importer
+    // forgiving for workbooks with a title or metadata above the data.
+    for (let i = 0; i < Math.min(rows.length, 5); i++) {
+      const candidate = detectColumnsFromHeader(rows[i]);
+      if (hasAllGeometryColumns(candidate)) {
+        columns = candidate;
+        dataStart = i + 1;
+        break;
+      }
+    }
+
+    // Fallback: use the first three numeric columns as H, t1, t2.
+    if (!columns) {
+      columns = {
+        h: { index: 0, scale: 1 },
+        t1: { index: 1, scale: 1 },
+        t2: { index: 2, scale: 1 }
+      };
+      dataStart = 0;
+    }
+
+    const parsed = [];
+    let skipped = 0;
+    for (let i = dataStart; i < rows.length; i++) {
+      const row = rows[i] || [];
+      const H = parseLocalizedNumber(row[columns.h.index]) * columns.h.scale;
+      const t1 = parseLocalizedNumber(row[columns.t1.index]) * columns.t1.scale;
+      const t2 = parseLocalizedNumber(row[columns.t2.index]) * columns.t2.scale;
+      if (!isFiniteNumber(H) || !isFiniteNumber(t1) || !isFiniteNumber(t2) || H <= 0 || t1 <= 0 || t2 < 0) {
+        skipped += 1;
+        continue;
+      }
+      parsed.push({
+        H_mm: roundClean(H, 6),
+        t1_mm: roundClean(t1, 6),
+        t2_mm: roundClean(t2, 6)
+      });
+      if (parsed.length >= MODEL.maxImportRows) break;
+    }
+
+    if (!parsed.length) {
+      throw new Error('لم يتم العثور على صفوف صالحة للأعمدة H وt1 وt2. تأكد من وجود أعمدة رقمية واضحة.');
+    }
+
+    state.source = 'imported';
+    state.importedRows = parsed;
+    state.importedName = file.name;
+    state.plot.allSlices = true;
+    state.plot.sliceValue = null;
+    state.table.page = 1;
+    if (byId('allSlicesToggle')) byId('allSlicesToggle').checked = true;
+    if (byId('searchInput')) byId('searchInput').value = '';
+    state.table.search = '';
+    updateSourceUI();
+    computeAndRender({ silent: true });
+
+    toast(`تم استيراد ${formatGrouped(parsed.length)} صف من ${file.name}${skipped ? ` وتجاهل ${formatGrouped(skipped)} صف غير صالح` : ''}.`);
+  } catch (error) {
+    console.error('Import error:', error);
+    toast(error.message || 'تعذر قراءة الملف. تأكد من صيغة Excel أو CSV.', 'error');
+  } finally {
+    if (importBtn) importBtn.disabled = false;
+    const fileInput = byId('fileInput');
+    if (fileInput) fileInput.value = '';
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Workbook building helpers
+   ---------------------------------------------------------------------------- */
+
+function setWorksheetCellFormats(ws, columnDefs, startRow = 1, endRow = null) {
+  if (!ws['!ref']) return;
+  const lastRow = isFiniteNumber(endRow) ? endRow : XLSX.utils.decode_range(ws['!ref']).e.r;
+  columnDefs.forEach((definition, columnIndex) => {
+    if (!definition.numberFormat) return;
+    for (let rowIndex = startRow; rowIndex <= lastRow; rowIndex++) {
+      const address = XLSX.utils.encode_cell({ r: rowIndex, c: columnIndex });
+      const cell = ws[address];
+      if (cell && cell.t === 'n') cell.z = definition.numberFormat;
+    }
+  });
+}
+
+function setColumnWidths(ws, widths) {
+  ws['!cols'] = widths.map(width => ({ wch: width }));
+}
+
+function mergeTitleRow(ws, columnCount) {
+  ws['!merges'] = [{
+    s: { r: 0, c: 0 },
+    e: { r: 0, c: Math.max(0, columnCount - 1) }
+  }];
+}
+
+function safeSheetName(name) {
+  return name.replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31);
+}
+
+function buildSummarySheet() {
+  const c = state.constants || readConstantsFromInputs();
+  const rows = state.data;
+  const best = state.extremes ? state.extremes.best : null;
+  const worst = state.extremes ? state.extremes.worst : null;
+  const minMass = state.extremes ? state.extremes.minMass : null;
+  const minDP = state.extremes ? state.extremes.minDP : null;
+
+  const aoa = [
+    ['محلل الزعانف الحرارية — ملخص النتائج', '', '', '', '', '', '', '', '', ''],
+    ['Heat Sink Fin Analyzer — Executive Summary', '', '', '', '', '', '', '', '', ''],
+    ['تاريخ التصدير', new Date().toLocaleString('en-GB'), '', '', '', '', '', '', '', ''],
+    ['مصدر البيانات', state.source === 'imported' ? `ملف مستورد: ${state.importedName}` : 'شبكة مولّدة تلقائياً', '', '', '', '', '', '', '', ''],
+    ['عدد التوليفات المحسوبة', rows.length, '', '', '', '', '', '', '', ''],
+    [],
+    ['مؤشرات الحالة', '', '', '', '', '', '', '', '', ''],
+    ['أفضل حالة (أقل R_th)', best ? best.Rth_K_W : '', 'K/W', '', '', '', '', '', '', ''],
+    ['أسوأ حالة (أعلى R_th)', worst ? worst.Rth_K_W : '', 'K/W', '', '', '', '', '', '', ''],
+    ['أقل كتلة', minMass ? minMass.mass_kg : '', 'kg', '', '', '', '', '', '', ''],
+    ['أقل فرق ضغط', minDP ? minDP.DP_Pa : '', 'Pa', '', '', '', '', '', '', ''],
+    [],
+    ['ملخص الحالات', 'H (mm)', 't1 (mm)', 't2 (mm)', 'T_avg (C)', 'T_tip (C)', 'R_th (K/W)', 'Delta P (Pa)', 'Mass (kg)', 'Efficiency'],
+    ['أفضل حالة R_th', best?.H_mm, best?.t1_mm, best?.t2_mm, best?.Tavg_C, best?.Ttip_C, best?.Rth_K_W, best?.DP_Pa, best?.mass_kg, best?.eta],
+    ['أسوأ حالة R_th', worst?.H_mm, worst?.t1_mm, worst?.t2_mm, worst?.Tavg_C, worst?.Ttip_C, worst?.Rth_K_W, worst?.DP_Pa, worst?.mass_kg, worst?.eta],
+    ['أقل كتلة', minMass?.H_mm, minMass?.t1_mm, minMass?.t2_mm, minMass?.Tavg_C, minMass?.Ttip_C, minMass?.Rth_K_W, minMass?.DP_Pa, minMass?.mass_kg, minMass?.eta],
+    ['أقل فرق ضغط', minDP?.H_mm, minDP?.t1_mm, minDP?.t2_mm, minDP?.Tavg_C, minDP?.Ttip_C, minDP?.Rth_K_W, minDP?.DP_Pa, minDP?.mass_kg, minDP?.eta]
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } }
+  ];
+  setColumnWidths(ws, [25, 14, 12, 12, 13, 13, 14, 15, 13, 12]);
+
+  // Formats for the headline indicators and the case count.
+  const headlineFormats = [
+    { row: 4, format: '#,##0' },
+    { row: 7, format: '0.0000' },
+    { row: 8, format: '0.0000' },
+    { row: 9, format: '0.000000' },
+    { row: 10, format: '0.00' }
+  ];
+  for (const { row, format } of headlineFormats) {
+    const cell = ws[XLSX.utils.encode_cell({ r: row, c: 1 })];
+    if (cell && cell.t === 'n') cell.z = format;
+  }
+
+  // Number formats for the four-case summary table, rows 13-16 (1-based).
+  const caseDefinitions = [
+    { numberFormat: '0.00' }, { numberFormat: '0.00' }, { numberFormat: '0.00' },
+    { numberFormat: '0.00' }, { numberFormat: '0.00' }, { numberFormat: '0.0000' },
+    { numberFormat: '0.00' }, { numberFormat: '0.0000' }, { numberFormat: '0.000' }
+  ];
+  for (let rowIndex = 13; rowIndex <= 16; rowIndex++) {
+    caseDefinitions.forEach((definition, columnIndex) => {
+      const address = XLSX.utils.encode_cell({ r: rowIndex, c: columnIndex + 1 });
+      const cell = ws[address];
+      if (cell && cell.t === 'n') cell.z = definition.numberFormat;
+    });
+  }
+  return ws;
+}
+
+function buildBestWorstSheet() {
+  const rows = [];
+  const extremes = state.extremes;
+  if (extremes) {
+    rows.push(['أفضل حالة — أقل مقاومة حرارية', extremes.best]);
+    rows.push(['أسوأ حالة — أعلى مقاومة حرارية', extremes.worst]);
+    rows.push(['أقل كتلة', extremes.minMass]);
+    rows.push(['أقل فرق ضغط', extremes.minDP]);
+  }
+
+  const headers = [
+    'الحالة', 'H (mm)', 't1 (mm)', 't2 (mm)', 'T_avg (C)', 'T_tip (C)',
+    'R_th (K/W)', 'R_th per fin (K/W)', 'Delta P (Pa)', 'Mass (kg)',
+    'Q total (W)', 'Efficiency', 'Re', 'Flow regime', 'ملاحظات'
+  ];
+  const aoa = [
+    ['ملخص أفضل وأسوأ الحالات', ...new Array(headers.length - 1).fill('')],
+    headers
+  ];
+
+  for (const [label, row] of rows) {
+    if (!row) continue;
+    aoa.push([
+      label, row.H_mm, row.t1_mm, row.t2_mm, row.Tavg_C, row.Ttip_C,
+      row.Rth_K_W, row.RthPerFin_K_W, row.DP_Pa, row.mass_kg,
+      row.q_W, row.eta, row.Re, row.flowRegime,
+      row.channelClamped ? 'تم تقييد عرض القناة عند الحد الأدنى' : ''
+    ]);
+  }
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  mergeTitleRow(ws, headers.length);
+  setColumnWidths(ws, [32, 10, 10, 10, 11, 11, 12, 15, 12, 11, 11, 9, 10, 12, 38]);
+  const defs = headers.map((header, index) => {
+    if ([1, 2, 3, 4, 5].includes(index)) return { numberFormat: '0.00' };
+    if ([6, 7].includes(index)) return { numberFormat: '0.0000' };
+    if ([8, 10].includes(index)) return { numberFormat: '0.00' };
+    if (index === 9) return { numberFormat: '0.0000' };
+    if (index === 11) return { numberFormat: '0.000' };
+    if (index === 12) return { numberFormat: '#,##0' };
+    return {};
+  });
+  setWorksheetCellFormats(ws, defs, 2);
+  return ws;
+}
+
+function buildSettingsSheet() {
+  const c = state.constants || readConstantsFromInputs();
+  const rows = [
+    ['إعدادات النموذج والقيم المدخلة', '', '', ''],
+    ['Heat Sink Fin Analyzer — Inputs & Assumptions', '', '', ''],
+    [],
+    ['ظروف التشغيل', 'القيمة', 'الوحدة', 'الرمز'],
+    ['حرارة القاعدة', c.Tb, '°C', 'Tb'],
+    ['حرارة المحيط', c.Tinf, '°C', 'T∞'],
+    ['الموصلية الحرارية', c.k, 'W/m·K', 'k'],
+    ['معامل الحمل الحراري', c.hConv, 'W/m²·K', 'h'],
+    ['كثافة المادة', c.rhoMat, 'kg/m³', 'ρ'],
+    [],
+    ['الهندسة والتدفق', 'القيمة', 'الوحدة', 'الرمز'],
+    ['طول الزعنفة', c.L_mm, 'mm', 'L'],
+    ['عرض المشتت', c.W_mm, 'mm', 'W'],
+    ['عدد الزعانف', c.N, '—', 'N'],
+    ['سرعة التدفق', c.u, 'm/s', 'u'],
+    ['كثافة المائع', c.rhoF, 'kg/m³', 'ρf'],
+    ['لزوجة المائع', c.muF, 'Pa·s', 'μf'],
+    [],
+    ['شبكة المتغيرات', 'الحد الأدنى', 'الحد الأعلى', 'الطريقة / الخطوة', 'عدد القيم'],
+    ['H — ارتفاع الزعنفة', state.mesh.h.min, state.mesh.h.max, state.mesh.h.mode === 'step' ? `خطوة ${state.mesh.h.step}` : `${state.mesh.h.div} تقسيمات`, getAxisStats(state.mesh.h).count],
+    ['t1 — سماكة القاعدة', state.mesh.t1.min, state.mesh.t1.max, state.mesh.t1.mode === 'step' ? `خطوة ${state.mesh.t1.step}` : `${state.mesh.t1.div} تقسيمات`, getAxisStats(state.mesh.t1).count],
+    ['t2 — سماكة القمة', state.mesh.t2.min, state.mesh.t2.max, state.mesh.t2.mode === 'step' ? `خطوة ${state.mesh.t2.step}` : `${state.mesh.t2.div} تقسيمات`, getAxisStats(state.mesh.t2).count],
+    [],
+    ['القيم المولّدة', '', '', '', ''],
+    ['H (mm)', getAxisValues(state.mesh.h).join(', '), '', '', ''],
+    ['t1 (mm)', getAxisValues(state.mesh.t1).join(', '), '', '', ''],
+    ['t2 (mm)', getAxisValues(state.mesh.t2).join(', '), '', '', ''],
+    [],
+    ['الافتراضات والمعادلات', '', '', ''],
+    ['النموذج الحراري', 'زعنفة مستقيمة بمتوسط سماكة شبه منحرفة وطول تصحيحي لقمة الزعنفة.', '', ''],
+    ['كفاءة الزعنفة', 'η = tanh(m·Lc) / (m·Lc)', '', ''],
+    ['معامل الزعنفة', 'm = sqrt(h·P / (k·Ac))', '', ''],
+    ['المقاومة الحرارية', 'R_th = (Tb − T∞) / (N · η · h · As · (Tb − T∞))', '', ''],
+    ['الكتلة', 'Mass = N · ρ · L · H · (t1 + t2) / 2', '', ''],
+    ['فرق الضغط', 'ΔP = (f·L/Dh + K) · ρf·u²/2', '', ''],
+    ['القطر الهيدروليكي', 'Dh = 2·s·H / (s + H)', '', ''],
+    ['فقدان الدخول والخروج', 'K = 1.5', '', ''],
+    ['ملاحظة', 'نتائج تقديرية للتحليل الأولي ولا تُغني عن CFD أو الاختبار التجريبي.', '', '']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  mergeTitleRow(ws, 4);
+  setColumnWidths(ws, [32, 55, 18, 10, 12]);
+  return ws;
+}
+
+function buildDataSheet() {
+  const definitions = [
+    { header: '#', get: row => row.id, numberFormat: '0' },
+    { header: 'H (mm)', get: row => row.H_mm, numberFormat: '0.00' },
+    { header: 't1 (mm)', get: row => row.t1_mm, numberFormat: '0.00' },
+    { header: 't2 (mm)', get: row => row.t2_mm, numberFormat: '0.00' },
+    { header: 'T_avg (C)', get: row => row.Tavg_C, numberFormat: '0.00' },
+    { header: 'T_tip (C)', get: row => row.Ttip_C, numberFormat: '0.00' },
+    { header: 'R_th total (K/W)', get: row => row.Rth_K_W, numberFormat: '0.0000' },
+    { header: 'R_th per fin (K/W)', get: row => row.RthPerFin_K_W, numberFormat: '0.0000' },
+    { header: 'Delta P (Pa)', get: row => row.DP_Pa, numberFormat: '0.00' },
+    { header: 'Mass total (kg)', get: row => row.mass_kg, numberFormat: '0.000000' },
+    { header: 'Mass per fin (kg)', get: row => row.massPerFin_kg, numberFormat: '0.000000' },
+    { header: 'Q total (W)', get: row => row.q_W, numberFormat: '0.00' },
+    { header: 'Efficiency', get: row => row.eta, numberFormat: '0.000' },
+    { header: 'Re', get: row => row.Re, numberFormat: '#,##0' },
+    { header: 'Flow regime', get: row => row.flowRegime, numberFormat: null },
+    { header: 'Channel gap (mm)', get: row => row.gap_mm, numberFormat: '0.00' },
+    { header: 'Dh (mm)', get: row => row.Dh_mm, numberFormat: '0.00' },
+    { header: 'Channel clamped', get: row => row.channelClamped ? 'Yes' : 'No', numberFormat: null }
+  ];
+
+  const aoa = [
+    definitions.map(definition => definition.header),
+    ...state.data.map(row => definitions.map(definition => definition.get(row)))
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  setColumnWidths(ws, [6, 10, 10, 10, 11, 11, 13, 15, 12, 14, 15, 11, 10, 10, 13, 15, 10, 15]);
+  setWorksheetCellFormats(ws, definitions, 1);
+  ws['!autofilter'] = {
+    ref: XLSX.utils.encode_range({
+      s: { r: 0, c: 0 },
+      e: { r: aoa.length - 1, c: definitions.length - 1 }
+    })
+  };
+  return ws;
+}
+
+function exportWorkbook() {
+  if (typeof XLSX === 'undefined') {
+    toast('تعذر تحميل SheetJS. تحقق من الاتصال بالإنترنت.', 'error');
+    return;
+  }
+  if (!state.data.length || state.stale) {
+    toast('لا توجد بيانات صالحة للتصدير.', 'warn');
+    return;
+  }
+
+  try {
+    const workbook = XLSX.utils.book_new();
+    workbook.Props = {
+      Title: 'Heat Sink Fins — Parametric Analysis',
+      Subject: 'Parametric thermal, hydraulic and geometric analysis of heat sink fins',
+      Author: 'Heat Sink Fins Analyzer',
+      CreatedDate: new Date()
+    };
+    workbook.Workbook = { Views: [{ RTL: true }] };
+
+    XLSX.utils.book_append_sheet(workbook, buildSummarySheet(), safeSheetName('ملخص'));
+    XLSX.utils.book_append_sheet(workbook, buildBestWorstSheet(), safeSheetName('أفضل وأسوأ'));
+    XLSX.utils.book_append_sheet(workbook, buildDataSheet(), safeSheetName('البيانات الكاملة'));
+    XLSX.utils.book_append_sheet(workbook, buildSettingsSheet(), safeSheetName('الإعدادات'));
+
+    const date = new Date().toISOString().slice(0, 10);
+    const filename = `heat-sink-fins-analysis-${date}.xlsx`;
+    XLSX.writeFile(workbook, filename, { compression: true, bookType: 'xlsx' });
+    toast('تم تصدير دفتر Excel الكامل مع الملخص وجدول النتائج.');
+  } catch (error) {
+    console.error('Export error:', error);
+    toast('تعذر إنشاء ملف Excel. جرّب تقليل عدد الصفوف أو متصفحاً آخر.', 'error');
+  }
+}
+/* ============================================================================
+   EVENTS & APPLICATION INITIALIZATION
+   ============================================================================ */
+
+function updateThemeControls() {
+  const isDark = state.theme === 'dark';
+  const moon = document.querySelector('.theme-icon-dark');
+  const sun = document.querySelector('.theme-icon-light');
+  if (moon) moon.classList.toggle('hidden', isDark);
+  if (sun) sun.classList.toggle('hidden', !isDark);
+  const button = byId('themeToggle');
+  if (button) {
+    const label = isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isDark ? '#07101d' : '#edf3f9');
+}
+
+function setTheme(theme, persist = true) {
+  state.theme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  updateThemeControls();
+  if (persist) {
+    try { localStorage.setItem('hsa-theme', state.theme); } catch (e) { /* ignore storage failures */ }
+  }
+  if (state.plotReady && state.data.length) renderPlot();
+}
+
+function applyDefaultInputValues() {
+  for (const [id, value] of Object.entries(DEFAULT_INPUTS)) {
+    const input = byId(id);
+    if (input) input.value = formatInputValue(value);
+  }
+}
+
+function resetAllToDefaults() {
+  clearTimeout(state.computeTimer);
+  state.mesh = deepClone(DEFAULT_MESH);
+  state.source = 'generated';
+  state.importedRows = null;
+  state.importedName = '';
+  state.stale = false;
+  state.summaryRendered = false;
+  state.plot = deepClone(DEFAULT_PLOT);
+  state.table = {
+    search: '',
+    sortKey: 'Rth_K_W',
+    sortDir: 'asc',
+    page: 1,
+    pageSize: 25
+  };
+  applyDefaultInputValues();
+  populateMeshInputs();
+  populateAxisSelects();
+  const searchInput = byId('searchInput');
+  if (searchInput) searchInput.value = '';
+  const pageSize = byId('pageSize');
+  if (pageSize) pageSize.value = '25';
+  const allSlices = byId('allSlicesToggle');
+  if (allSlices) allSlices.checked = true;
+  const plotType = byId('plotTypeSelect');
+  if (plotType) plotType.value = 'scatter';
+  updateSourceUI();
+  computeAndRender({ silent: true });
+  toast('تمت استعادة جميع المدخلات والرسم إلى الإعدادات الافتراضية.');
+}
+
+function attachEventListeners() {
+  // Parametric range inputs: every edit is applied without overwriting the
+  // other independent variables.
+  document.querySelectorAll('[data-axis][data-role]').forEach(input => {
+    input.addEventListener('input', () => {
+      const wasImported = state.source === 'imported';
+      syncMeshFromInputs();
+      if (wasImported) {
+        state.source = 'generated';
+        state.importedRows = null;
+        state.importedName = '';
+        updateSourceUI();
+        toast('تم الرجوع إلى الشبكة المولّدة بعد تعديل نطاق بارامتري.');
+      }
+      refreshMeshCardTexts();
+      scheduleCompute(150);
+    });
+  });
+
+  document.querySelectorAll('.seg-btn[data-axis]').forEach(button => {
+    button.addEventListener('click', () => setAxisMode(button.dataset.axis, button.dataset.mode));
+  });
+
+  for (const id of CONSTANT_INPUT_IDS) {
+    const input = byId(id);
+    if (!input) continue;
+    input.addEventListener('input', () => scheduleCompute(160));
+  }
+
+  const resetBtn = byId('resetBtn');
+  if (resetBtn) resetBtn.addEventListener('click', resetAllToDefaults);
+
+  const themeToggle = byId('themeToggle');
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      setTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  const axisSelects = {
+    xAxisSelect: 'x',
+    yAxisSelect: 'y',
+    zAxisSelect: 'z',
+    colorAxisSelect: 'color'
+  };
+  for (const [id, axis] of Object.entries(axisSelects)) {
+    const select = byId(id);
+    if (!select) continue;
+    select.addEventListener('change', () => setAxisSelection(axis, select.value));
+  }
+
+  const plotType = byId('plotTypeSelect');
+  if (plotType) plotType.addEventListener('change', () => setPlotType(plotType.value));
+
+  const allSlices = byId('allSlicesToggle');
+  if (allSlices) {
+    allSlices.addEventListener('change', () => toggleAllSlices(allSlices.checked));
+  }
+
+  const sliceSlider = byId('sliceSlider');
+  if (sliceSlider) sliceSlider.addEventListener('input', () => handleSliceSlider(sliceSlider.value));
+
+  const resetViewBtn = byId('resetViewBtn');
+  if (resetViewBtn) resetViewBtn.addEventListener('click', resetPlotView);
+
+  const downloadPngBtn = byId('downloadPngBtn');
+  if (downloadPngBtn) downloadPngBtn.addEventListener('click', downloadPlotPng);
+
+  const importBtn = byId('importBtn');
+  const fileInput = byId('fileInput');
+  if (importBtn && fileInput) {
+    importBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files[0]) importSpreadsheet(fileInput.files[0]);
+    });
+  }
+
+  const exitImportBtn = byId('exitImportBtn');
+  if (exitImportBtn) exitImportBtn.addEventListener('click', () => switchToGeneratedMode());
+
+  ['exportTopBtn', 'exportTableBtn'].forEach(id => {
+    const button = byId(id);
+    if (button) button.addEventListener('click', exportWorkbook);
+  });
+
+  const searchInput = byId('searchInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      clearTimeout(state.searchTimer);
+      state.table.search = searchInput.value;
+      state.table.page = 1;
+      state.searchTimer = setTimeout(renderTable, 110);
+    });
+  }
+
+  const pageSize = byId('pageSize');
+  if (pageSize) {
+    pageSize.addEventListener('change', () => {
+      state.table.pageSize = pageSize.value === 'all' ? 'all' : Number(pageSize.value);
+      state.table.page = 1;
+      renderTable();
+    });
+  }
+
+  const dataTable = byId('dataTable');
+  if (dataTable) {
+    dataTable.addEventListener('click', event => {
+      const button = event.target.closest('[data-sort-key]');
+      if (!button) return;
+      const key = button.dataset.sortKey;
+      if (state.table.sortKey === key) {
+        state.table.sortDir = state.table.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.table.sortKey = key;
+        state.table.sortDir = 'asc';
+      }
+      state.table.page = 1;
+      renderTable();
+    });
+  }
+
+  const prevPage = byId('prevPage');
+  if (prevPage) {
+    prevPage.addEventListener('click', () => {
+      state.table.page = Math.max(1, state.table.page - 1);
+      renderTable();
+    });
+  }
+
+  const nextPage = byId('nextPage');
+  if (nextPage) {
+    nextPage.addEventListener('click', () => {
+      state.table.page += 1;
+      renderTable();
+    });
+  }
+}
+
+function initApp() {
+  applyDefaultInputValues();
+  populateMeshInputs();
+  populateAxisSelects();
+  attachEventListeners();
+  updateThemeControls();
+  updateExportButtons();
+
+  if (typeof XLSX === 'undefined') {
+    setTimeout(() => toast('تعذر تحميل SheetJS من الشبكة — وظائف Excel معطلة مؤقتاً.', 'error'), 500);
+  }
+
+  computeAndRender({ silent: true });
+  renderTable();
+
+  // Expose the engineering engine for console auditing or formula tuning.
+  window.HeatSinkEngine = {
+    MODEL,
+    calculateFinPerformance,
+    frictionFactor,
+    getAxisValues,
+    countAxisValues,
+    buildMeshGeometries,
+    validateMesh,
+    readConstantsFromInputs,
+    buildDataset,
+    state
+  };
+}
+
+initApp();
+
+  </script>
+</body>
+</html>
